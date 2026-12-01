@@ -154,6 +154,12 @@ Back to the hub: [TESTING.md](TESTING.md)
 | BUG-139 | 2026-11-22 | Privacy policy omits CoinGecko image CDN and Google Fonts | ❌ Not resolved |
 | BUG-140 | 2026-11-22 | "The Edge" guide gives allocation percentages and names a company | ❌ Not resolved |
 | BUG-141 | 2026-11-22 | No "amount in USD" option when recording a buy | ❌ Not resolved |
+| BUG-230 | — | Owner docs have no closed field list (padding to 1 MiB) | ❌ Not resolved |
+| BUG-231 | — | reconcileMyCounters can re-read a whole account 500×/day | ❌ Not resolved |
+| BUG-232 | — | Deleting a coin or portfolio can orphan its transactions | ❌ Not resolved |
+| BUG-233 | — | App open reads the active portfolio's transactions twice | ❌ Not resolved |
+| BUG-234 | — | rateLimits docs are never cleaned up | ❌ Not resolved |
+| BUG-235 | — | Search stores and shows the built-in mock price | ❌ Not resolved |
 
 ---
 
@@ -1143,6 +1149,42 @@ Back to the hub: [TESTING.md](TESTING.md)
 - **The bug:** Severity: Low. The user must compute the coin amount by hand (feature request).
 - **What happened:** A DCA beginner couldn't enter "$100 of BTC". Found by P04-10 in the 2026-11-22 persona soak test.
 - **Description:** Feature suggestion: an optional Spend (USD) field in `AddEntry.jsx`. Tier: unit.
+
+## BUG-230 · Owner docs have no closed field list (padding to 1 MiB)
+- **Status:** ❌ Not resolved
+- **The bug:** An owner can add any field to a portfolio, coin or transaction doc.
+- **What happened:** `validPortfolioData` / `validCoinData` / `validTransactionData` in `firestore.rules` check known fields but have no `keys().hasOnly(...)`, so an update with an extra `pad` field succeeds and can grow each doc toward Firestore's 1 MiB limit (storage + read-cost abuse).
+- **Description:** Reproduced by the `BUG-230` rules tests ([pruning.md](pruning.md)). Fix: closed field lists + tight size caps. Severity: High.
+
+## BUG-231 · reconcileMyCounters can re-read a whole account 500×/day
+- **Status:** ❌ Not resolved
+- **The bug:** The self-service counter repair reads the caller's entire tree on every call.
+- **What happened:** Budget is 500 calls/day; at PRO limits one call reads ~75k docs, so one account can drive ~37M reads/day.
+- **Description:** Counters only drift because client deletes cannot decrement them; server-owned deletes (BUG-232) remove the drift. Severity: High.
+
+## BUG-232 · Deleting a coin or portfolio can orphan its transactions
+- **Status:** ❌ Not resolved
+- **The bug:** Rules let an owner delete a coin (or portfolio) doc without its subcollections.
+- **What happened:** The left-behind transactions are uncounted; re-adding the same coin id resurrects them while `txCount` reads 0, so the per-coin cap no longer bounds stored data.
+- **Description:** Reproduced by the `BUG-232` rules tests. Fix: server-owned deletes that remove the whole subtree and keep counters exact. Severity: High.
+
+## BUG-233 · App open reads the active portfolio's transactions twice
+- **Status:** ❌ Not resolved
+- **The bug:** `useAuthSession` calls `getCoins` for the active portfolio, then `watchCoins`' first snapshot reads the same transactions again.
+- **What happened:** Doubles the main app-open read cost.
+- **Description:** Reproduced by the `BUG-233` unit test. Severity: Medium.
+
+## BUG-234 · rateLimits docs are never cleaned up
+- **Status:** ❌ Not resolved
+- **The bug:** One `rateLimits/{uid}__{key}__{day}` doc is written per user, per key, per day, with no purge or TTL.
+- **What happened:** The collection grows forever.
+- **Description:** Severity: Low.
+
+## BUG-235 · Search stores and shows the built-in mock price
+- **Status:** ❌ Not resolved
+- **The bug:** `src/components/Search.jsx` shows `coin.mockPrice` and saves it as the journal's `priceAtAdd`.
+- **What happened:** A hard-coded demo price (e.g. BTC 84,000) is recorded as the real price at the time a thesis was written.
+- **Description:** Reproduced by the `BUG-235` unit test. Severity: Medium.
 
 ---
 
