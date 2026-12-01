@@ -2096,3 +2096,39 @@ test("BUG-043: deleteItemGuarded acts only on the caller's own data and rejects 
   const unauth = await fetch(callableUrl("deleteItemGuarded"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: { portfolioId: "p1" } }) });
   assert.strictEqual(unauth.status, 401);
 });
+
+// Security review of BUG-043: concurrent duplicate deletes must decrement exactly ONCE (otherwise
+// the server forges a counter down and re-opens the cap), and an add can't land under a parent
+// that is being deleted (it would be orphaned, then resurrected on re-add).
+test("BUG-043: 5 concurrent deletes of the same coin drop coinCount by exactly 1", async () => {
+  const email = `del_race_coin_${stamp}@example.com`;
+  const uid = await seedDeleteTree(email);
+  const token = await idTokenFor(email);
+  await Promise.all(Array.from({ length: 5 }, () => callAsSafe("deleteItemGuarded", token, { portfolioId: "p1", coinId: "bitcoin" })));
+  assert.strictEqual((await portOf(uid, "p1").get()).data().coinCount, 1, "exactly one decrement");
+  assert.strictEqual((await portOf(uid, "p1").collection("coins").doc("bitcoin").collection("transactions").get()).size, 0);
+});
+
+test("BUG-043: 5 concurrent deletes of the same portfolio drop portfolioCount by exactly 1; both-at-once can't remove the last", async () => {
+  const email = `del_race_port_${stamp}@example.com`;
+  const uid = await seedDeleteTree(email, { portfolios: 3 });
+  const token = await idTokenFor(email);
+  await Promise.all(Array.from({ length: 5 }, () => callAsSafe("deleteItemGuarded", token, { portfolioId: "p1" })));
+  assert.strictEqual((await db.collection("users").doc(uid).get()).data().portfolioCount, 2, "exactly one decrement");
+  await Promise.all([callAsSafe("deleteItemGuarded", token, { portfolioId: "p2" }), callAsSafe("deleteItemGuarded", token, { portfolioId: "p3" })]);
+  assert.strictEqual((await db.collection("users").doc(uid).collection("portfolios").get()).size, 1, "one portfolio always survives");
+  assert.strictEqual((await db.collection("users").doc(uid).get()).data().portfolioCount, 1);
+});
+
+test("BUG-043: no add can land under a coin or portfolio that is being deleted", async () => {
+  const txEmail = `del_tomb_tx_${stamp}@example.com`;
+  const txUid = await seedAddTxUser(txEmail, { txCount: 0 });
+  await portOf(txUid, "p1").collection("coins").doc("bitcoin").update({ deleting: true });
+  const tx = await callAsSafe("addTransactionGuarded", await idTokenFor(txEmail), addTxData("p1", "bitcoin"));
+  assert.strictEqual(tx.status, 400, "a tx under a deleting coin is refused: " + JSON.stringify(tx.body));
+  const coinEmail = `del_tomb_coin_${stamp}@example.com`;
+  const coinUid = await seedAddCoinUser(coinEmail, { coinCount: 0 });
+  await portOf(coinUid, "p1").update({ deleting: true });
+  const coin = await callAsSafe("addCoinGuarded", await idTokenFor(coinEmail), addCoinData("p1", "bitcoin", "btc", "Bitcoin"));
+  assert.strictEqual(coin.status, 400, "a coin under a deleting portfolio is refused: " + JSON.stringify(coin.body));
+});
