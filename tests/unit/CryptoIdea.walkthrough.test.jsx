@@ -725,13 +725,18 @@ describe("User walkthrough — all functions", () => {
       const mo = new MutationObserver(() => { if (hit()) { mo.disconnect(); resolve(); } });
       mo.observe(document.body, { subtree: true, childList: true, characterData: true });
     });
+    // The fix: count only from AFTER the start-up save has actually landed (spy installed
+    // before render, so that write is observed, never assumed).
+    const startupProfileSaved = (setSpy) => waitFor(() =>
+      expect(setSpy.mock.calls.some((c) => c[0] === "ci-profile-u1")).toBe(true));
     it("BUG-229: declining the Pro re-checkout counts only its own profile write, even when the start-up save flushes late", async () => {
       loginPremium(premiumSub({ endDate: "2026-06-01", cancelled: true, downgradeTo: "pro" }));
       fetchSiteConfig.mockResolvedValueOnce({ maintenance: false, signupsEnabled: true, paidPlansEnabled: true, plans: null, announcement: null, features: { marketData: true, checkout: true, aiResearch: false } });
       getPortfolios.mockResolvedValue({ success: true, portfolios: [{ id: "p1", name: "Main" }] });
       const setSpy = vi.spyOn(db, "set");
       render(<CryptoIdea />);
-      await bannerCommitted();           // worst case: start counting the instant the banner commits
+      await bannerCommitted();           // worst case: the banner is up, the auto-save may not be
+      await startupProfileSaved(setSpy);  // wait for the start-up write instead of assuming it
       setSpy.mockClear();
       fireEvent.click(screen.getByText("Continue with Starter"));
       await waitFor(() => expect(resolveMock).toHaveBeenCalled());
@@ -751,9 +756,10 @@ describe("User walkthrough — all functions", () => {
       // exercises the LEGACY paid re-checkout/decline, so turn paid mode explicitly ON.
       fetchSiteConfig.mockResolvedValueOnce({ maintenance: false, signupsEnabled: true, paidPlansEnabled: true, plans: null, announcement: null, features: { marketData: true, checkout: true, aiResearch: false } });
       getPortfolios.mockResolvedValue({ success: true, portfolios: [{ id: "p1", name: "Main" }] });
+      const setSpy = vi.spyOn(db, "set");   // before render, so the start-up save is observed
       render(<CryptoIdea />);
       expect(await screen.findByText(/Your Premium period has ended/i)).toBeInTheDocument();
-      const setSpy = vi.spyOn(db, "set");
+      await startupProfileSaved(setSpy);    // BUG-229: never count the start-up save
       setSpy.mockClear();
       fireEvent.click(screen.getByText("Continue with Starter"));
       await waitFor(() => expect(resolveMock).toHaveBeenCalled());
