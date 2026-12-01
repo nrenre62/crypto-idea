@@ -1284,6 +1284,20 @@ describe("admin-dashboard", () => {
     expect(screen.getByRole("button", { name: "View as — read-only" })).toBeInTheDocument();
   });
 
+  it("BUG-236: closing and reopening the same user starts with the View-as form closed", async () => {
+    render(<AdminDashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Users" }));
+    fireEvent.click(await screen.findByText("Alice"));
+    await screen.findByText("CHANGE TIER");
+    fireEvent.click(screen.getByRole("button", { name: "View as — read-only" }));
+    expect(screen.getByRole("button", { name: "Open read-only view" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(await screen.findByText("Alice"));
+    await screen.findByText("CHANGE TIER");
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Open read-only view" })).toBeNull();
+  });
+
   it("ADMIN-5: a manager does NOT see the owner-only view-as control", async () => {
     getAdminRole.mockResolvedValueOnce("manager");
     render(<AdminDashboard />);

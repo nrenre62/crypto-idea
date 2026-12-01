@@ -395,16 +395,21 @@ export default function AdminDashboard({ email, onSignOut } = {}) {
 
   // ADMIN-5 — local UI state for the Users tab.
   // The view-as reason prompt (inline; a reason is required server-side).
-  const [askView, setAskView] = useState(false);
+  // BUG-236: remember WHICH user the form was opened for, not just on/off. Opening another user
+  // hides it by construction — no post-commit "reset on user change" effect that could flush
+  // after a fast click and shut the form that click just opened.
+  const [askViewFor, setAskViewFor] = useState(null);
+  const askView = !!found && askViewFor === found.uid;
+  // Closing the user (found → null) forgets it, so reopening the same user starts closed. No race:
+  // with no user open there's no panel (and no View-as button) to click.
+  useEffect(() => { if (!found) setAskViewFor(null); }, [found]);
   const [viewReason, setViewReason] = useState("");
   // The editable private-note draft, synced FROM the hook's loaded note (and after a
   // save) but NOT while the operator is typing (note.text only changes on load/save).
   const [noteDraft, setNoteDraft] = useState("");
   useEffect(() => { setNoteDraft(note.loaded ? (note.text || "") : ""); /* eslint-disable-next-line */ }, [note.loaded, note.updatedAt, found && found.uid]);
-  // Reset the view-as prompt whenever the open user changes.
-  useEffect(() => { setAskView(false); setViewReason(""); }, [found && found.uid]);
   // Close the reason form once the snapshot has loaded (the overlay takes over).
-  useEffect(() => { if (viewAs) { setAskView(false); setViewReason(""); } }, [viewAs]);
+  useEffect(() => { if (viewAs) { setAskViewFor(null); setViewReason(""); } }, [viewAs]);
   // ADMIN-SEP (CRYP-103): load the admin roster the first time the Admin-access drill-in
   // opens — lazily, the same way the Overview cards load on their tab. A manager never
   // reaches this screen (it's inside owner-only Settings), so the roster is owner-only.
@@ -892,13 +897,13 @@ export default function AdminDashboard({ email, onSignOut } = {}) {
                         <div className="adm-hint" style={{ marginBottom:6 }}>Opens a read-only copy of this user's data — portfolios, coins, journal theses and learn progress. Every view is logged with your reason. You can look, not act.</div>
                         <input className="field-input" value={viewReason} onChange={e => setViewReason(e.target.value)} placeholder="Reason (e.g. user reported a missing portfolio)" autoFocus style={{ marginBottom:8 }} />
                         <div className="adm-actions">
-                          <button className="adm-btn" disabled={viewAsLoading} onClick={() => { setAskView(false); setViewReason(""); }}>Cancel</button>
+                          <button className="adm-btn" disabled={viewAsLoading} onClick={() => { setAskViewFor(null); setViewReason(""); }}>Cancel</button>
                           <button className="adm-btn accent" disabled={viewAsLoading || !viewReason.trim()} onClick={() => openViewAs(found.uid, viewReason.trim())}>{viewAsLoading ? "Opening…" : "Open read-only view"}</button>
                         </div>
                         {viewAsErr && <div className="adm-inline-err" style={{ marginTop:6 }}>{viewAsErr}</div>}
                       </div>
                     ) : (
-                      <button className="adm-btn" style={{ width:"100%", marginTop:10 }} disabled={busy} onClick={() => { setAskView(true); setViewReason(""); }}>View as — read-only</button>
+                      <button className="adm-btn" style={{ width:"100%", marginTop:10 }} disabled={busy} onClick={() => { setAskViewFor(found.uid); setViewReason(""); }}>View as — read-only</button>
                     )}
                   </div>
                 )}
