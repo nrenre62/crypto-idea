@@ -1039,3 +1039,14 @@ test("BUG-043: an owner cannot delete a transaction doc directly (its txCount co
   await seed(seedTree);
   await assertFails(deleteDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1")));
 });
+
+test("BUG-043: an owner can't touch a coin or portfolio that is being deleted (can't strip the tombstone)", async () => {
+  await seed(async (db) => {
+    await seedTree(db);
+    await updateDoc(doc(db, "users", "alice", "portfolios", "p1"), { deleting: true });
+    await updateDoc(doc(db, "users", "alice", "portfolios", "p1", "coins", "bitcoin"), { deleting: true });
+  });
+  const { deleteField } = await import("firebase/firestore");
+  await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { deleting: deleteField() }));
+  await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin"), { deleting: deleteField() }));
+});

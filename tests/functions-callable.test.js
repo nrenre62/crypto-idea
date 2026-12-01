@@ -2131,4 +2131,9 @@ test("BUG-043: no add can land under a coin or portfolio that is being deleted",
   await portOf(coinUid, "p1").update({ deleting: true });
   const coin = await callAsSafe("addCoinGuarded", await idTokenFor(coinEmail), addCoinData("p1", "bitcoin", "btc", "Bitcoin"));
   assert.strictEqual(coin.status, 400, "a coin under a deleting portfolio is refused: " + JSON.stringify(coin.body));
+  const ptEmail = `del_tomb_porttx_${stamp}@example.com`;
+  const ptUid = await seedAddTxUser(ptEmail, { txCount: 0 });
+  await portOf(ptUid, "p1").update({ deleting: true });
+  const ptx = await callAsSafe("addTransactionGuarded", await idTokenFor(ptEmail), addTxData("p1", "bitcoin"));
+  assert.strictEqual(ptx.status, 400, "a tx under a deleting PORTFOLIO is refused: " + JSON.stringify(ptx.body));
 });
