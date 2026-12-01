@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { getStats, listUsers, listAdmins, listAudit, listWebhookEvents, findDuplicateEmails, listDailyStats, captureStatsSnapshot, getSystemStatus, lookupUser, setUserTier, setPremiumLimits, suspendUser, deleteUser, restoreUser, getAdminConfig, saveConfig as saveConfigFn, setManagerRole, adminTrashUser, adminSignOutUser, viewUserAsAdmin, getUserNote, saveUserNote, setSettingsPassword, unlockSettings, requestSettingsPwReset } from "../api/admin.js";
+import { getStats, listUsers, listAdmins, listAudit, listWebhookEvents, findDuplicateEmails, listDailyStats, captureStatsSnapshot, getSystemStatus, lookupUser, setUserTier, setPremiumLimits, suspendUser, deleteUser, restoreUser, getAdminConfig, saveConfig as saveConfigFn, setManagerRole, adminTrashUser, adminSignOutUser, getUserNote, saveUserNote, setSettingsPassword, unlockSettings, requestSettingsPwReset } from "../api/admin.js";
 import { getAdminRole, reauthAdmin } from "../api/admin-auth.js";
 // ADMIN-5: per-operator saved Users-tab filter presets (localStorage, pure util).
 import { loadViews, persistViews, addView, removeView } from "../utils/admin-views.js";
@@ -365,18 +365,6 @@ export function useAdminDashboard() {
     const f = (v && v.filters) || {};
     setQ(f.q || ""); setTierFilter(f.tier || "all"); setBillingFilter(f.billing || "all"); setPage(1);
   };
-  // ADMIN-5: read-only "view as" — the snapshot the viewer renders, its load state,
-  // and any error. Never mints a token; the server returns bounded, audited data.
-  const [viewAs, setViewAs] = useState(null);
-  const [viewAsLoading, setViewAsLoading] = useState(false);
-  const [viewAsErr, setViewAsErr] = useState("");
-  const openViewAs = async (uid, reason) => {
-    setViewAsLoading(true); setViewAsErr(""); setViewAs(null);
-    try { setViewAs(await viewUserAsAdmin(uid, reason)); }
-    catch (e) { setViewAsErr((e && e.message) || "Could not load the user's data"); }
-    setViewAsLoading(false);
-  };
-  const closeViewAs = () => { setViewAs(null); setViewAsErr(""); };
   // ADMIN-5: private per-user admin note (server-only). Loaded when a user detail
   // opens (the effect below), saved from the detail card.
   const [note, setNote] = useState({ text: "", updatedAt: null, updatedByEmail: "", loaded: false });
@@ -744,7 +732,6 @@ export function useAdminDashboard() {
     tierFilter, setTierFilter,
     selected, toggleSelect, clearSelect, setSelectMany, bulkSetTier, bulkSuspend,
     views, saveView, deleteView, applyView,
-    viewAs, viewAsLoading, viewAsErr, openViewAs, closeViewAs,
     note, saveNote,
     audit, setAudit, auditLoading, setAuditLoading, auditMsg, setAuditMsg,
     // ADMIN-3 — audit search / action filter / pager / fetch depth.
