@@ -3,7 +3,7 @@
 Part of **[SECURITY.md](SECURITY.md)** — return to the security map.
 
 The single source of truth for **what the API is, how it's wired, and how the keys stay safe.**
-The machine-readable contract is [`openapi.json`](../../openapi.json) (OpenAPI 3.0.3, 36 operations).
+The machine-readable contract is [`openapi.json`](../../openapi.json) (OpenAPI 3.0.3, 36 operations), validated on every push by the `OpenAPI lint` CI job (Redocly, `redocly.yaml`).
 
 ---
 
