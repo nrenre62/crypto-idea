@@ -87,6 +87,13 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
 - **`rules tests (firestore emulator)`** — `npm run test:rules` (the `firestore.rules` security boundary)
 - **`integration tests (auth+firestore+functions emulators)`** — `npm run test:integration` (real callable bodies)
 
+`.github/workflows/security.yml` adds the security checks (push, PR, and a weekly schedule):
+
+- **`secret scan (gitleaks)`** — the whole git history; the CI backstop for the local `.githooks/pre-commit`
+- **`CodeQL (javascript)`** — static analysis of `src/` + `functions/`; findings land in the repo's Security tab
+- **`dependency review`** — PRs only: fails when a PR adds a dependency with a high/critical advisory or a
+  GPL/AGPL/SSPL licence (incompatible with shipping this MIT app)
+
 Every workflow runs with a **read-only `GITHUB_TOKEN`** (`permissions: contents: read`, and
 `persist-credentials: false` on checkout); a job that needs more asks for it at job level only.
 
