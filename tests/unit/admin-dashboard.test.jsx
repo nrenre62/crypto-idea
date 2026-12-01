@@ -1239,6 +1239,20 @@ describe("admin-dashboard", () => {
     expect(screen.getByText(/long-term store of value/)).toBeInTheDocument();   // the mock thesis
   });
 
+  it("VIEW-AS-OUT: the user screen shows basic account info — verified, joined, last sign-in", async () => {
+    lookupUser.mockResolvedValueOnce({ uid: "u1", email: "alice@test.com", name: "Alice", tier: "free", disabled: false,
+      portfolioCount: 1, coinCount: 3, billingStatus: "none", emailVerified: true,
+      joined: "2026-01-15T10:00:00.000Z", lastSignIn: "2026-11-30T08:00:00.000Z" });
+    render(<AdminDashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Users" }));
+    fireEvent.click(await screen.findByText("Alice"));
+    await screen.findByText("CHANGE TIER");
+    expect(screen.getByText("Email verified")).toBeInTheDocument();
+    expect(screen.getByText("Joined")).toBeInTheDocument();
+    expect(screen.getByText(new Date("2026-01-15T10:00:00.000Z").toLocaleDateString())).toBeInTheDocument();
+    expect(screen.getByText("Last sign-in")).toBeInTheDocument();
+  });
+
   it("ADMIN-5: a manager does NOT see the owner-only view-as control", async () => {
     getAdminRole.mockResolvedValueOnce("manager");
     render(<AdminDashboard />);
