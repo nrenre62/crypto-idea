@@ -16,8 +16,12 @@ name: Security
 on:
   push:
     branches: [master, 'claude/**']
+  # PRs into master AND into a stacked claude/** base, so a stacked PR that changes the lockfile
+  # still gets its dependency review; `edited` re-runs it when GitHub retargets a stacked PR to
+  # master after its base merges (a base change is an `edited` event, not `synchronize`).
   pull_request:
-    branches: [master]
+    branches: [master, 'claude/**']
+    types: [opened, synchronize, reopened, edited]
   schedule:
     - cron: '23 4 * * 1'   # weekly, so a new secret pattern reaches old history
 
