@@ -3,6 +3,7 @@ name: Lint
 # Fast, dependency-free hygiene checks (no npm install):
 # - workflow-lint = actionlint (+ shellcheck on every `run:` block) over .github/workflows —
 #                   catches typos, bad expressions and unsafe shell in the CI files themselves
+# - openapi-lint  = Redocly (pinned) validates openapi.json against OAS 3.0.3 (redocly.yaml)
 # - pr-title      = PRs only: the title is a Conventional Commit (PR-WORKFLOW.md §2), because
 #                   squash-merge turns the PR title into the commit on master
 
@@ -44,6 +45,24 @@ jobs:
       # shellcheck is preinstalled on ubuntu-latest; actionlint picks it up automatically.
       - name: Lint workflows
         run: '"$RUNNER_TEMP/actionlint" -color'
+
+  openapi-lint:
+    name: OpenAPI lint (openapi.json)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Lint the API contract
+        run: npx --yes @redocly/cli@2.86.0 lint openapi.json
 
   pr-title:
     name: PR title (Conventional Commit)
