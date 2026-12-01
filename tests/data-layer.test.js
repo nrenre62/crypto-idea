@@ -213,22 +213,23 @@ test("CRYP-109: two back-to-back client addCoin calls — the 2nd trips the call
   assert.equal(second.reason, "rate-limited", "a rapid 2nd add maps the callable's resource-exhausted → rate-limited: " + JSON.stringify(second));
 });
 
-test("API-SECURITY (counter-forge): deleting a tx does NOT decrement txCount client-side; 2nd delete is 'not-found'", async () => {
-  // The client can no longer decrement a tier counter (firestore.rules counterNoForge closes a
-  // paywall bypass), so deletes leave the count FAIL-SAFE-high and it's reconciled server-side.
+test("BUG-043: deleting a tx goes through the server and decrements txCount by exactly 1; 2nd delete is 'not-found'", async () => {
+  // Deletes are server-owned (deleteItemGuarded): the counter stays exact, so nothing needs
+  // a later "reconcile" pass and the per-coin cap always bounds what is stored.
   const seed = await seedTx("default", "coin1", { type: "buy", amount: 1, priceAtBuy: 50, date: "2026-02-01T00:00" });
   assert.ok(seed.success, "seed tx via addTransactionGuarded: " + JSON.stringify(seed));
   const txCountAfterAdd = (await getCoins(uid, "default")).coins.find((c) => c.id === "coin1").txCount;
 
   const del1 = await deleteTransaction(uid, "default", "coin1", seed.txId);
-  assert.ok(del1.success, "first delete ok (the tx doc is removed even though the counter is untouched)");
+  assert.ok(del1.success, "first delete ok: " + JSON.stringify(del1));
   const del2 = await deleteTransaction(uid, "default", "coin1", seed.txId);
   assert.equal(del2.success, false);
   assert.equal(del2.reason, "not-found", "second delete is not-found: " + JSON.stringify(del2));
 
   const txCountFinal = (await getCoins(uid, "default")).coins.find((c) => c.id === "coin1").txCount;
-  assert.equal(txCountFinal, txCountAfterAdd, "txCount is NOT decremented by the client delete (counterNoForge)");
+  assert.equal(txCountFinal, txCountAfterAdd - 1, "txCount drops by exactly 1");
 });
+
 
 test("PLAN-LIMITS-MAX Part B: getCoinsMeta reads coins + txCount but NOT their transactions", async () => {
   // The lazy-load path for non-active portfolios: same coins as getCoins, each carrying the

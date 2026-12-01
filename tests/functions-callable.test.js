@@ -2019,3 +2019,80 @@ test("BUG-041: addTransactionGuarded only accepts a YYYY-MM-DD[THH:MM] date", as
     assert.strictEqual(r.status, want, `date ${date}: ${JSON.stringify(r.body)}`);
   }
 });
+
+// ─── BUG-043 (pruning.md): server-owned deletes — nothing is ever left behind ───
+async function seedDeleteTree(email, { portfolios = 2, txPerCoin = 3 } = {}) {
+  const uid = await makeUser(email, null);
+  const userRef = db.collection("users").doc(uid);
+  await userRef.set({ email, name: "Del", tier: "free", planChosen: true, portfolioCount: portfolios }, { merge: true });
+  for (let p = 1; p <= portfolios; p++) {
+    const port = userRef.collection("portfolios").doc("p" + p);
+    await port.set({ name: "P" + p, coinCount: 2 });
+    for (const c of ["bitcoin", "ethereum"]) {
+      const coin = port.collection("coins").doc(c);
+      await coin.set({ symbol: c.slice(0, 3), name: c, txCount: txPerCoin });
+      for (let t = 0; t < txPerCoin; t++) {
+        await coin.collection("transactions").doc("t" + t).set({ type: "buy", amount: 1, priceAtBuy: 1, date: "2026-01-01", createdAt: 1 });
+      }
+    }
+  }
+  return uid;
+}
+const portOf = (uid, p) => db.collection("users").doc(uid).collection("portfolios").doc(p);
+
+test("BUG-043: deleteItemGuarded deletes one transaction and decrements txCount", async () => {
+  const email = `del_tx_${stamp}@example.com`;
+  const uid = await seedDeleteTree(email);
+  const token = await idTokenFor(email);
+  const r = await callAsSafe("deleteItemGuarded", token, { portfolioId: "p1", coinId: "bitcoin", txId: "t0" });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  const coin = portOf(uid, "p1").collection("coins").doc("bitcoin");
+  assert.strictEqual((await coin.collection("transactions").get()).size, 2);
+  assert.strictEqual((await coin.get()).data().txCount, 2);
+  const again = await callAsSafe("deleteItemGuarded", token, { portfolioId: "p1", coinId: "bitcoin", txId: "t0" });
+  assert.strictEqual(again.status, 404, "a stale delete is not-found: " + JSON.stringify(again.body));
+});
+
+test("BUG-043: deleting a coin removes ALL its transactions; re-adding it starts empty", async () => {
+  const email = `del_coin_${stamp}@example.com`;
+  const uid = await seedDeleteTree(email);
+  const token = await idTokenFor(email);
+  const r = await callAsSafe("deleteItemGuarded", token, { portfolioId: "p1", coinId: "bitcoin" });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  const coin = portOf(uid, "p1").collection("coins").doc("bitcoin");
+  assert.strictEqual((await coin.get()).exists, false, "coin doc gone");
+  assert.strictEqual((await coin.collection("transactions").get()).size, 0, "no orphaned transactions");
+  assert.strictEqual((await portOf(uid, "p1").get()).data().coinCount, 1, "coinCount decremented");
+  // Re-add the same coin id: it must come back with no history.
+  const add = await callAsSafe("addCoinGuarded", token, addCoinData("p1", "bitcoin", "btc", "Bitcoin"));
+  assert.strictEqual(add.status, 200, JSON.stringify(add.body));
+  assert.strictEqual((await coin.collection("transactions").get()).size, 0, "re-added coin has no old transactions");
+  assert.strictEqual((await coin.get()).data().txCount, 0);
+});
+
+test("BUG-043: deleting a portfolio removes every coin + transaction under it; the last one is refused", async () => {
+  const email = `del_port_${stamp}@example.com`;
+  const uid = await seedDeleteTree(email, { portfolios: 2 });
+  const token = await idTokenFor(email);
+  const r = await callAsSafe("deleteItemGuarded", token, { portfolioId: "p1" });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  assert.strictEqual((await portOf(uid, "p1").get()).exists, false);
+  assert.strictEqual((await portOf(uid, "p1").collection("coins").get()).size, 0, "no orphaned coins");
+  assert.strictEqual((await db.collectionGroup("transactions").get()).docs.filter((d) => d.ref.path.includes(`${uid}/portfolios/p1/`)).length, 0, "no orphaned transactions");
+  assert.strictEqual((await db.collection("users").doc(uid).get()).data().portfolioCount, 1, "portfolioCount decremented");
+  const last = await callAsSafe("deleteItemGuarded", token, { portfolioId: "p2" });
+  assert.strictEqual(last.status, 400, "the last portfolio can't be deleted: " + JSON.stringify(last.body));
+  assert.strictEqual((await portOf(uid, "p2").get()).exists, true);
+});
+
+test("BUG-043: deleteItemGuarded acts only on the caller's own data and rejects unknown keys", async () => {
+  const victim = await seedDeleteTree(`del_victim_${stamp}@example.com`);
+  const attackerEmail = `del_attacker_${stamp}@example.com`;
+  await seedDeleteTree(attackerEmail);
+  const token = await idTokenFor(attackerEmail);
+  const r = await callAsSafe("deleteItemGuarded", token, { portfolioId: "p1", coinId: "bitcoin", uid: victim });
+  assert.strictEqual(r.status, 400, "a uid in the body is an unknown key: " + JSON.stringify(r.body));
+  assert.strictEqual((await portOf(victim, "p1").collection("coins").doc("bitcoin").get()).exists, true, "victim untouched");
+  const unauth = await fetch(callableUrl("deleteItemGuarded"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: { portfolioId: "p1" } }) });
+  assert.strictEqual(unauth.status, 401);
+});
