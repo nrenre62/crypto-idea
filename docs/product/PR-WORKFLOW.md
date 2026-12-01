@@ -98,6 +98,12 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
   (`@firebase/firestore` pins a vulnerable 1.9.x; it's the Node-only transport, never in the browser bundle,
   and the rules + integration tiers run green on 1.14). Drop the override once `firebase` ships the fix.
 
+`.github/workflows/lint.yml` adds fast hygiene checks (no `npm install`):
+
+- **`workflow lint (actionlint)`** — the workflow files themselves (+ shellcheck on every `run:` block)
+- **`PR title (Conventional Commit)`** — PRs only; enforces §2, since squash-merge makes the title the
+  commit on `master` (types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert)
+
 Every workflow runs with a **read-only `GITHUB_TOKEN`** (`permissions: contents: read`, and
 `persist-credentials: false` on checkout); a job that needs more asks for it at job level only.
 
