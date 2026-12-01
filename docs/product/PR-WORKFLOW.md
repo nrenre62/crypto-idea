@@ -90,7 +90,8 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
 `.github/workflows/security.yml` adds the security checks (push, PR, and a weekly schedule):
 
 - **`secret scan (gitleaks)`** — the whole git history; the CI backstop for the local `.githooks/pre-commit`
-- **`CodeQL (javascript)`** — static analysis of `src/` + `functions/`; findings land in the repo's Security tab
+- **CodeQL** is the repo's GitHub **default setup** (Settings → Code security), not a workflow file: checks
+  `Analyze (javascript-typescript)` + `Analyze (actions)`; findings land in the Security tab
 - **`dependency review`** — PRs only: fails when a PR adds a dependency with a high/critical advisory or a
   GPL/AGPL/SSPL licence (incompatible with shipping this MIT app)
 - **`npm audit (app + functions)`** — the installed tree: fails on a high advisory in production deps or a
