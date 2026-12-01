@@ -1224,19 +1224,16 @@ describe("admin-dashboard", () => {
     localStorage.clear();
   });
 
-  it("ADMIN-5: an owner opens a read-only view-as — a reason is required, and the thesis is shown", async () => {
+  it("VIEW-AS-OUT: an owner gets no View-as control — the panel never shows a user's portfolio contents", async () => {
     render(<AdminDashboard />);
     fireEvent.click(screen.getByRole("button", { name: "Users" }));
     fireEvent.click(await screen.findByText("Alice"));
     await screen.findByText("CHANGE TIER");
-    fireEvent.click(screen.getByRole("button", { name: "View as — read-only" }));
-    const openBtn = screen.getByRole("button", { name: "Open read-only view" });
-    expect(openBtn).toBeDisabled();   // no reason yet
-    fireEvent.change(screen.getByPlaceholderText(/Reason/i), { target: { value: "missing portfolio report" } });
-    fireEvent.click(screen.getByRole("button", { name: "Open read-only view" }));
-    await waitFor(() => expect(viewUserAsAdmin).toHaveBeenCalledWith("u1", "missing portfolio report"));
-    expect(await screen.findByText("READ-ONLY")).toBeInTheDocument();
-    expect(screen.getByText(/long-term store of value/)).toBeInTheDocument();   // the mock thesis
+    // only aggregate counts of the account remain (no names, coins, theses or transactions)
+    expect(screen.getByText("Portfolios")).toBeInTheDocument();
+    expect(screen.getByText("Coins")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /view as/i })).toBeNull();
+    expect(screen.queryByText(/read-only view/i)).toBeNull();
   });
 
   it("ADMIN-5: a manager does NOT see the owner-only view-as control", async () => {

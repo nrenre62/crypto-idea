@@ -5,6 +5,7 @@ vi.mock("firebase/functions", () => ({ httpsCallable: vi.fn() }));
 vi.mock("../../src/api/firebase.admin.config.js", () => ({ adminFunctions: { _tag: "fns" } }));
 
 import { httpsCallable } from "firebase/functions";
+import * as adminApi from "../../src/api/admin.js";
 import {
   getStats, listUsers, listAudit, lookupUser,
   setUserTier, setPremiumLimits, suspendUser, deleteUser, getAdminConfig, saveConfig,
@@ -96,5 +97,9 @@ describe("api/admin", () => {
     await saveConfig(payload);
     expect(httpsCallable).toHaveBeenCalledWith({ _tag: "fns" }, "saveConfig");
     expect(call).toHaveBeenCalledWith(payload);
+  });
+
+  it("VIEW-AS-OUT: there is no client wrapper for the removed read-only user snapshot", () => {
+    expect("viewUserAsAdmin" in adminApi).toBe(false);
   });
 });
