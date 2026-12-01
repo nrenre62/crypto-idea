@@ -2022,7 +2022,8 @@ exports.addCoinGuarded = functions.https.onCall(async (data, context) => {
   const coinRef = portRef.collection("coins").doc(coin.id);
   const newCount = await db.runTransaction(async (t) => {
     const portSnap = await t.get(portRef);
-    if (!portSnap.exists) throw new functions.https.HttpsError("failed-precondition", "That portfolio doesn't exist.", { reason: "missing-target" });
+    // BUG-232: a portfolio being deleted (tombstoned by deleteItemGuarded) counts as gone.
+    if (!portSnap.exists || portSnap.data().deleting === true) throw new functions.https.HttpsError("failed-precondition", "That portfolio doesn't exist.", { reason: "missing-target" });
     const coinSnap = await t.get(coinRef);
     // DI-3: a re-add of a coin the server already has must NOT clobber the journal/addedAt or inflate
     // the counter — report already-exists and write nothing.
@@ -2136,8 +2137,11 @@ exports.addTransactionGuarded = functions.https.onCall(async (data, context) => 
   const coinRef = db.collection("users").doc(uid).collection("portfolios").doc(portfolioId).collection("coins").doc(coinId);
   const txRef = coinRef.collection("transactions").doc();   // auto-id — can't collide (no already-exists)
   const newCount = await db.runTransaction(async (t) => {
-    const coinSnap = await t.get(coinRef);
-    if (!coinSnap.exists) throw new functions.https.HttpsError("failed-precondition", "That coin doesn't exist.", { reason: "missing-target" });
+    const [coinSnap, portSnap] = await Promise.all([t.get(coinRef), t.get(coinRef.parent.parent)]);
+    // BUG-232: a coin OR portfolio being deleted (tombstoned by deleteItemGuarded) counts as gone,
+    // so no transaction can land under a subtree that recursiveDelete is removing.
+    if (!coinSnap.exists || coinSnap.data().deleting === true ||
+        !portSnap.exists || portSnap.data().deleting === true) throw new functions.https.HttpsError("failed-precondition", "That coin doesn't exist.", { reason: "missing-target" });
     const n = (coinSnap.data().txCount || 0) + 1;
     // Cap message is DISTINCT from the rate-limit one — a full transaction book is not a throttle.
     if (n > cap) throw new functions.https.HttpsError("failed-precondition", `This coin is at its ${cap}-transaction limit for your plan.`, { reason: "limit" });
@@ -2147,6 +2151,79 @@ exports.addTransactionGuarded = functions.https.onCall(async (data, context) => 
   });
 
   return { success: true, txId: txRef.id, txCount: newCount };
+});
+
+// ─── BUG-232: server-owned deletes ───
+// The ONLY way to delete a transaction, a coin or a portfolio (firestore.rules denies every
+// client delete). One call removes the whole subtree — a coin with all its transactions, a
+// portfolio with all its coins + transactions — so nothing is ever orphaned, and decrements the
+// parent counter by exactly 1, so counters never drift. Acts on context.auth.uid only (no body
+// uid); deny-by-default input; the caller's last portfolio can't be deleted.
+//   { portfolioId }                 → delete the portfolio subtree, users.portfolioCount − 1
+//   { portfolioId, coinId }         → delete the coin subtree,      portfolio.coinCount − 1
+//   { portfolioId, coinId, txId }   → delete one transaction,       coin.txCount − 1
+exports.deleteItemGuarded = functions.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
+  const uid = context.auth.uid;
+  assertNoUnknownKeys(data, ["portfolioId", "coinId", "txId"]);
+  const bad = () => new functions.https.HttpsError("invalid-argument", "That item can't be deleted.", { reason: "invalid-or-denied" });
+  const seg = (v) => typeof v === "string" && v.trim() !== "" && v.length <= 128 && v !== "." && v !== ".." &&
+    // eslint-disable-next-line no-control-regex
+    !/[\/\u0000-\u001f\u007f]/.test(v);
+  const { portfolioId, coinId, txId } = data || {};
+  if (!seg(portfolioId)) throw bad();
+  if (coinId !== undefined && !seg(coinId)) throw bad();
+  if (txId !== undefined && (coinId === undefined || !seg(txId))) throw bad();
+
+  const budget = await consumeDailyBudget(db, { uid, key: "delete", limit: 500 });
+  if (!budget.allowed) throw new functions.https.HttpsError("resource-exhausted", "You've reached today's delete limit — please try again tomorrow.", { reason: "rate-limited" });
+
+  const notFound = () => new functions.https.HttpsError("not-found", "That item no longer exists.", { reason: "not-found" });
+  const userRef = db.collection("users").doc(uid);
+  const portRef = userRef.collection("portfolios").doc(portfolioId);
+
+  if (txId !== undefined) {
+    const coinRef = portRef.collection("coins").doc(coinId);
+    const txRef = coinRef.collection("transactions").doc(txId);
+    await db.runTransaction(async (t) => {
+      const [txSnap, coinSnap] = await Promise.all([t.get(txRef), t.get(coinRef)]);
+      if (!txSnap.exists || !coinSnap.exists) throw notFound();
+      t.delete(txRef);
+      t.update(coinRef, { txCount: Math.max(0, (coinSnap.data().txCount || 0) - 1) });
+    });
+    return { success: true };
+  }
+
+  // Coin / portfolio: ONE transaction marks the parent `deleting` and decrements its counter, so
+  // exactly one caller ever decrements (a concurrent duplicate sees the tombstone and only helps
+  // finish the subtree delete). addCoinGuarded / addTransactionGuarded refuse a `deleting` parent,
+  // so nothing new can land under it while recursiveDelete runs.
+  if (coinId !== undefined) {
+    const coinRef = portRef.collection("coins").doc(coinId);
+    await db.runTransaction(async (t) => {
+      const [c, port] = await Promise.all([t.get(coinRef), t.get(portRef)]);
+      if (!c.exists) throw notFound();
+      if (c.data().deleting === true) return;
+      t.update(coinRef, { deleting: true });
+      if (port.exists) t.update(portRef, { coinCount: Math.max(0, (port.data().coinCount || 0) - 1) });
+    });
+    await db.recursiveDelete(coinRef);   // the coin + every transaction under it
+    return { success: true };
+  }
+
+  await db.runTransaction(async (t) => {
+    const [p, u, all] = await Promise.all([t.get(portRef), t.get(userRef), t.get(userRef.collection("portfolios").select("deleting"))]);
+    if (!p.exists) throw notFound();
+    if (p.data().deleting === true) return;
+    // Count the portfolios that really remain (not the stored counter) so the last one survives.
+    if (all.docs.filter((d) => d.get("deleting") !== true).length <= 1) {
+      throw new functions.https.HttpsError("failed-precondition", "You need at least one portfolio.", { reason: "last-portfolio" });
+    }
+    t.update(portRef, { deleting: true });
+    t.update(userRef, { portfolioCount: Math.max(0, ((u.exists && u.data().portfolioCount) || 0) - 1) });
+  });
+  await db.recursiveDelete(portRef);     // the portfolio + every coin + every transaction
+  return { success: true };
 });
 
 // ─── Self-service (DI-3): recompute the caller's OWN aggregate counters from real docs ───

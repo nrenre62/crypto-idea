@@ -845,7 +845,9 @@ test("ADMIN-SEC (B6): a manager can still READ portfolio data, and an owner can 
   });
   await assertSucceeds(getDoc(doc(managerDb(), "users", "alice", "portfolios", "p1")));
   await assertSucceeds(updateDoc(doc(adminDb(), "users", "alice", "portfolios", "p1"), { coinCount: 1 }));
-  await assertSucceeds(deleteDoc(doc(adminDb(), "users", "alice", "portfolios", "p1")));
+  // BUG-232: a direct client delete would orphan the subtree — deletes are server-owned now,
+  // for an admin owner too (account erasure goes through the audited deleteUser callable).
+  await assertFails(deleteDoc(doc(adminDb(), "users", "alice", "portfolios", "p1")));
 });
 
 test("ADMIN-SEC: managers still cannot reach config, audit or cache", async () => {
@@ -1018,4 +1020,33 @@ test("BUG-230: Learn progress holds at most 50 short lesson ids", async () => {
   await assertSucceeds(setDoc(ref, { ...base, completedLessons: ids(50) }));
   await assertFails(setDoc(ref, { ...base, completedLessons: ids(51) }));
   await assertFails(setDoc(ref, { ...base, completedLessons: ["x".repeat(5000)] }));   // padded id
+});
+
+// BUG-232: deleting straight from the client leaves subcollections behind — re-adding the same
+// coin id resurrects old transactions with txCount 0. Every delete goes through the
+// deleteItemGuarded callable, which removes the whole subtree and keeps the counters exact.
+test("BUG-232: an owner cannot delete a coin doc directly (would orphan its transactions)", async () => {
+  await seed(seedTree);
+  await assertFails(deleteDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin")));
+});
+
+test("BUG-232: an owner cannot delete a portfolio doc directly (would orphan coins + transactions)", async () => {
+  await seed(seedTree);
+  await assertFails(deleteDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1")));
+});
+
+test("BUG-232: an owner cannot delete a transaction doc directly (its txCount could never be fixed)", async () => {
+  await seed(seedTree);
+  await assertFails(deleteDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1")));
+});
+
+test("BUG-232: an owner can't touch a coin or portfolio that is being deleted (can't strip the tombstone)", async () => {
+  await seed(async (db) => {
+    await seedTree(db);
+    await updateDoc(doc(db, "users", "alice", "portfolios", "p1"), { deleting: true });
+    await updateDoc(doc(db, "users", "alice", "portfolios", "p1", "coins", "bitcoin"), { deleting: true });
+  });
+  const { deleteField } = await import("firebase/firestore");
+  await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { deleting: deleteField() }));
+  await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin"), { deleting: deleteField() }));
 });
