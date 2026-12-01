@@ -105,6 +105,8 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
 - **`workflow lint (actionlint)`** — the workflow files themselves (+ shellcheck on every `run:` block)
 - **`OpenAPI lint (openapi.json)`** — Redocly's `recommended` rules (`redocly.yaml`): the contract stays a valid
   OAS 3.0.3 document (e.g. 3.0 needs `exclusiveMinimum: true` + `minimum`, not the 3.1 numeric form)
+- **`docs links (lychee, offline)`** — every tracked `*.md`: relative file links and `#heading` anchors must
+  resolve. Renaming a heading breaks its anchors — fix the links in the same PR. External URLs aren't checked
 - **`PR title (Conventional Commit)`** — PRs only; enforces §2, since squash-merge makes the title the
   commit on `master` (types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert)
 
