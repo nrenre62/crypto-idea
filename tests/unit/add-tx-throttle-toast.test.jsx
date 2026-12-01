@@ -4,14 +4,14 @@
  * The rewired addTransaction returns the NEW reason:'rate-limited' (the addTransactionGuarded
  * 0.5s cooldown / 500-per-day cap). The app's addEntry handler must give that a DISTINCT, honest
  * throttle toast — NOT the misleading "Check your connection" fallback and NOT the plan-limit/
- * upgrade path — and must NOT fire the counter-reconcile (that self-heal is the genuine-cap path
- * only). A real reason:'limit' must still take the upgrade/reconcile path (regression guard).
+ * upgrade path. A real reason:'limit' must still show the upgrade hint (regression guard) —
+ * directly, with no whole-account counter re-read (BUG-231 removed reconcileMyCounters).
  * Mirrors add-coin-throttle-toast.test.jsx (CRYP-109) for the transaction path.
  *
  * Mounts the REAL app (Firebase/network mocked) as a signed-in free user with one held coin and
  * drives Portfolio → coin → Detail → + Buy → Add Buy, the flow that invokes addEntry.
  */
-import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("firebase/functions", () => ({ httpsCallable: () => vi.fn() }));
@@ -89,7 +89,6 @@ describe("addEntry handler throttle toast (CRYP-111)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    reconcileMock.mockResolvedValue({ success: false, fixed: false });
   });
 
   it("CRYP-111: a rate-limited transaction add shows a distinct throttle toast and never calls reconcileMyCounters", async () => {
@@ -103,7 +102,7 @@ describe("addEntry handler throttle toast (CRYP-111)", () => {
     expect(alert.textContent).toMatch(/too fast|slow down|wait|moment/i);
     expect(alert.textContent).not.toMatch(/upgrade/i);
     expect(alert.textContent).not.toMatch(/check your connection/i);
-    // a throttle is transient — it must NOT trigger the counter self-heal (that's the genuine-cap path).
+    // a throttle must never trigger a whole-account counter re-read (BUG-231).
     expect(reconcileMock).not.toHaveBeenCalled();
   });
 

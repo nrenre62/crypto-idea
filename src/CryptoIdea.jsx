@@ -760,7 +760,7 @@ export default function CryptoIdea(){
     if(!res.success){
       // CRYP-109: the server addCoinGuarded 2s cooldown / 100-per-day cap → a TRANSIENT throttle,
       // not a plan cap. Honest "too fast" toast (copy lives in apiErrorMessage's rate-limited
-      // branch — no inline fallback needed); do NOT fire the counter self-heal (cap path only).
+      // branch — no inline fallback needed).
       if(res.reason==="rate-limited"){failToast(res);return}
       if(res.reason==="limit"){showErr("You've reached this portfolio's coin limit — upgrade for more.");return}
       failToast(res,"Couldn't add coin. Check your connection.","You've reached this portfolio's coin limit — upgrade for more.");return}
@@ -897,7 +897,7 @@ export default function CryptoIdea(){
       if(!res.success){
         // CRYP-111: the server addTransactionGuarded 0.5s cooldown / 500-per-day cap → a TRANSIENT
         // throttle, not a plan cap. Honest "too fast" toast (copy lives in apiErrorMessage's
-        // rate-limited branch); do NOT fire the counter self-heal (cap path only).
+        // rate-limited branch).
         if(res.reason==="rate-limited"){failToast(res);return}
         if(res.reason==="limit"){showErr("You've reached this coin's transaction limit — upgrade for more.");return}
         failToast(res,"Couldn't add transaction. Check your connection.","You've reached this coin's transaction limit — upgrade for more.");return}

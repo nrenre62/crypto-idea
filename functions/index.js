@@ -422,7 +422,11 @@ async function ensureDefaultPortfolio(uid) {
       t.set(portfolios.doc("default"), { name: "My Portfolio", created: Date.now(), order: 0, coinCount: 0 });
       t.set(userRef, { portfolioCount: 1 }, { merge: true });
     } else {
-      t.set(userRef, { portfolioCount: pSnap.size }, { merge: true });
+      // BUG-231: a portfolio mid-delete (deleteItemGuarded's `deleting` tombstone — its counter
+      // is already −1, the subtree is still going) is gone; counting it would leave the counter
+      // one too high for good, now that there is no repair pass.
+      const live = pSnap.docs.filter((d) => d.get("deleting") !== true).length;
+      t.set(userRef, { portfolioCount: live }, { merge: true });
     }
   });
 }
@@ -2002,7 +2006,7 @@ exports.addCoinGuarded = functions.https.onCall(async (data, context) => {
   const cool = await checkCooldown(db, { uid, key: "addCoin", cooldownMs: ADD_COOLDOWN_MS });
   if (!cool.allowed) throw new functions.https.HttpsError("resource-exhausted", "You're adding coins too fast — please wait a moment and try again.", { reason: "rate-limited" });
   // 5) Per-uid daily COUNT budget (100/UTC-day) — bounds a scripted add loop. Count-based, the same
-  // primitive the createSubscription/reconcile limiters use; a denied call consumes nothing.
+  // primitive the createSubscription limiter uses; a denied call consumes nothing.
   const budget = await consumeDailyBudget(db, { uid, key: "addCoin", limit: ADD_DAILY_LIMIT });
   if (!budget.allowed) throw new functions.https.HttpsError("resource-exhausted", "You've reached today's add-coin limit — please try again tomorrow.", { reason: "rate-limited" });
 
