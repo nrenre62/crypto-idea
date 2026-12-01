@@ -335,6 +335,42 @@ Back to the hub: [TESTING.md](TESTING.md)
 - **What happened:** CI failed in `tests/unit/CoinCard.test.jsx` ("a major coin shows four healthy pills + an upcoming catalyst"): "Protocol upgrade" (2026-09-01) had passed, so the catalyst auto-expiry correctly hid it.
 - **Description:** `src/features/research/data/mock-conviction.js` now builds the upcoming catalyst dates relative to today (`daysFromNow(60)` / `daysFromNow(90)`); the deliberately-stale unlock stays a fixed past date. Severity: Low (demo data only; it hid a real test case).
 
+## BUG-041 · Owner docs have no closed field list (padding to 1 MiB)
+- **Status:** ❌ Not resolved
+- **The bug:** An owner can add any field to a portfolio, coin or transaction doc.
+- **What happened:** `validPortfolioData` / `validCoinData` / `validTransactionData` in `firestore.rules` check known fields but have no `keys().hasOnly(...)`, so an update with an extra `pad` field succeeds and can grow each doc toward Firestore's 1 MiB limit (storage + read-cost abuse).
+- **Description:** Reproduced by the `BUG-041` rules tests ([pruning.md](pruning.md)). Fix: closed field lists + tight size caps. Severity: High.
+
+## BUG-042 · reconcileMyCounters can re-read a whole account 500×/day
+- **Status:** ❌ Not resolved
+- **The bug:** The self-service counter repair reads the caller's entire tree on every call.
+- **What happened:** Budget is 500 calls/day; at PRO limits one call reads ~75k docs, so one account can drive ~37M reads/day.
+- **Description:** Counters only drift because client deletes cannot decrement them; server-owned deletes (BUG-043) remove the drift. Severity: High.
+
+## BUG-043 · Deleting a coin or portfolio can orphan its transactions
+- **Status:** ❌ Not resolved
+- **The bug:** Rules let an owner delete a coin (or portfolio) doc without its subcollections.
+- **What happened:** The left-behind transactions are uncounted; re-adding the same coin id resurrects them while `txCount` reads 0, so the per-coin cap no longer bounds stored data.
+- **Description:** Reproduced by the `BUG-043` rules tests. Fix: server-owned deletes that remove the whole subtree and keep counters exact. Severity: High.
+
+## BUG-044 · App open reads the active portfolio's transactions twice
+- **Status:** ❌ Not resolved
+- **The bug:** `useAuthSession` calls `getCoins` for the active portfolio, then `watchCoins`' first snapshot reads the same transactions again.
+- **What happened:** Doubles the main app-open read cost.
+- **Description:** Reproduced by the `BUG-044` unit test. Severity: Medium.
+
+## BUG-045 · rateLimits docs are never cleaned up
+- **Status:** ❌ Not resolved
+- **The bug:** One `rateLimits/{uid}__{key}__{day}` doc is written per user, per key, per day, with no purge or TTL.
+- **What happened:** The collection grows forever.
+- **Description:** Severity: Low.
+
+## BUG-046 · Search stores and shows the built-in mock price
+- **Status:** ❌ Not resolved
+- **The bug:** `src/components/Search.jsx` shows `coin.mockPrice` and saves it as the journal's `priceAtAdd`.
+- **What happened:** A hard-coded demo price (e.g. BTC 84,000) is recorded as the real price at the time a thesis was written.
+- **Description:** Reproduced by the `BUG-046` unit test. Severity: Medium.
+
 ---
 
 ## Not bugs (by design)
