@@ -87,6 +87,9 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
 - **`rules tests (firestore emulator)`** — `npm run test:rules` (the `firestore.rules` security boundary)
 - **`integration tests (auth+firestore+functions emulators)`** — `npm run test:integration` (real callable bodies)
 
+Every workflow runs with a **read-only `GITHUB_TOKEN`** (`permissions: contents: read`, and
+`persist-credentials: false` on checkout); a job that needs more asks for it at job level only.
+
 **Never merge with a red or pending Checks tab.** A red CI is a real failure — fix it and push,
 don't merge around it.
 
