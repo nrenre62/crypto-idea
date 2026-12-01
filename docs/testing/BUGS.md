@@ -161,6 +161,7 @@ Back to the hub: [TESTING.md](TESTING.md)
 | BUG-233 | — | App open reads the active portfolio's transactions twice | ❌ Not resolved |
 | BUG-234 | — | rateLimits docs are never cleaned up | ❌ Not resolved |
 | BUG-235 | — | Search stores and shows the built-in mock price | ❌ Not resolved |
+| BUG-236 | 2026-12-01 | Admin "View as" reason form can snap shut right after it opens | ❌ Not resolved |
 
 ---
 
@@ -1194,6 +1195,14 @@ Back to the hub: [TESTING.md](TESTING.md)
 - **The bug:** `src/components/Search.jsx` shows `coin.mockPrice` and saves it as the journal's `priceAtAdd`.
 - **What happened:** A hard-coded demo price (e.g. BTC 84,000) is recorded as the real price at the time a thesis was written.
 - **Description:** Reproduced by the `BUG-235` unit test. Severity: Medium.
+
+
+## BUG-236 · Admin "View as" reason form can snap shut right after it opens
+- **Date:** 2026-12-01
+- **Status:** ❌ Not resolved
+- **The bug:** `src/components/admin-dashboard.jsx` hides the View-as reason form with a `useEffect` that runs whenever the open user changes. React runs that effect a moment *after* the user panel paints, so a click on "View as — read-only" that lands in that gap opens the form and the late effect closes it again.
+- **What happened:** The `ADMIN-5: an owner opens a read-only view-as` unit test failed intermittently in CI ("Unable to find … Open read-only view") on #162 and #172 — PRs that never touched the admin app. An owner who clicks quickly can hit the same thing.
+- **Description:** A worst-case test (`BUG-236: …`) clicks at the exact commit that paints the panel and fails every time. Severity: Low (admin-only UX; CI noise that turns unrelated PRs red).
 
 ---
 

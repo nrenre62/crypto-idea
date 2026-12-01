@@ -1239,6 +1239,51 @@ describe("admin-dashboard", () => {
     expect(screen.getByText(/long-term store of value/)).toBeInTheDocument();   // the mock thesis
   });
 
+  it("BUG-236: clicking View as the instant the user panel commits keeps the reason form open", async () => {
+    // Worst case of the CI flake: resolve at the very commit that paints the user panel (a
+    // MutationObserver fires before React's passive effects flush), then click straight away.
+    // A post-commit "reset on user change" effect that flushes after the click would shut the
+    // form it just opened.
+    const panelCommitted = () => new Promise((res) => {
+      const hit = () => /CHANGE TIER/.test(document.body.textContent || "");
+      if (hit()) return res();
+      const mo = new MutationObserver(() => { if (hit()) { mo.disconnect(); res(); } });
+      mo.observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    render(<AdminDashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Users" }));
+    fireEvent.click(await screen.findByText("Alice"));
+    await panelCommitted();
+    fireEvent.click(screen.getByRole("button", { name: "View as — read-only" }));
+    await act(async () => {});   // let any late effect flush
+    expect(screen.getByRole("button", { name: "Open read-only view" })).toBeInTheDocument();
+  });
+
+  it("BUG-236: switching to another user still closes an open View-as form", async () => {
+    const bob = { uid: "u2", email: "bob@test.com", name: "Bob", tier: "free", disabled: false, portfolioCount: 1, billingStatus: "none" };
+    listUsers.mockResolvedValueOnce([
+      { uid: "u1", email: "alice@test.com", name: "Alice", tier: "free", disabled: false, portfolioCount: 1, billingStatus: "none" }, bob,
+    ]);
+    lookupUser
+      .mockResolvedValueOnce({ uid: "u1", email: "alice@test.com", name: "Alice", tier: "free", disabled: false, portfolioCount: 1, coinCount: 3, billingStatus: "none" })
+      .mockResolvedValueOnce({ ...bob, coinCount: 0 });
+    render(<AdminDashboard />);
+    fireEvent.click(screen.getByRole("button", { name: "Users" }));
+    fireEvent.click(await screen.findByText("Alice"));
+    await screen.findByText("CHANGE TIER");
+    fireEvent.click(screen.getByRole("button", { name: "View as — read-only" }));
+    fireEvent.change(screen.getByPlaceholderText(/Reason/i), { target: { value: "support ticket" } });
+    expect(screen.getByRole("button", { name: "Open read-only view" })).toBeInTheDocument();
+    // back to the list, open a different user
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(await screen.findByText("Bob"));
+    await waitFor(() => expect(lookupUser).toHaveBeenLastCalledWith("bob@test.com"));
+    await screen.findByText("CHANGE TIER");
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Open read-only view" })).toBeNull();
+    expect(screen.getByRole("button", { name: "View as — read-only" })).toBeInTheDocument();
+  });
+
   it("ADMIN-5: a manager does NOT see the owner-only view-as control", async () => {
     getAdminRole.mockResolvedValueOnce("manager");
     render(<AdminDashboard />);
