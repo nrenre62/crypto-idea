@@ -1,0 +1,6 @@
+# OpenAPI lint config for `openapi.json` (CI-06, run by .github/workflows/lint.yml).
+# Redocly's "recommended" ruleset: structural validity against OAS 3.0.3 + good-practice rules.
+# The repo-specific contract rules (additionalProperties:false wrappers, maxItems, honest
+# maxLength) stay with the api-contract-verifier agent; this catches spec-level breakage.
+extends:
+  - recommended

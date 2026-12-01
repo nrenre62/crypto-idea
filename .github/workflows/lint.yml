@@ -1,0 +1,118 @@
+name: Lint
+
+# Fast, dependency-free hygiene checks (no npm install):
+# - workflow-lint = actionlint (+ shellcheck on every `run:` block) over .github/workflows —
+#                   catches typos, bad expressions and unsafe shell in the CI files themselves
+# - openapi-lint  = Redocly (pinned) validates openapi.json against OAS 3.0.3 (redocly.yaml)
+# - docs-links    = lychee (pinned) in OFFLINE mode over every tracked *.md: relative file links and
+#                   #heading anchors must resolve (no network — external URLs aren't checked, so the
+#                   job can't flake on someone else's website)
+# - pr-title      = PRs only: the title is a Conventional Commit (PR-WORKFLOW.md §2), because
+#                   squash-merge turns the PR title into the commit on master
+
+on:
+  push:
+    branches: [master, 'claude/**']
+  pull_request:
+    branches: [master]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-lint:
+    name: workflow lint (actionlint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint (pinned + checksum-verified)
+        run: |
+          curl -sSfL -o actionlint.tgz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tgz" | sha256sum -c -
+          tar xzf actionlint.tgz -C "$RUNNER_TEMP" actionlint
+          rm actionlint.tgz
+
+      # shellcheck is preinstalled on ubuntu-latest; actionlint picks it up automatically.
+      - name: Lint workflows
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+  openapi-lint:
+    name: OpenAPI lint (openapi.json)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Lint the API contract
+        run: npx --yes @redocly/cli@2.86.0 lint openapi.json
+
+  docs-links:
+    name: docs links (lychee, offline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      LYCHEE_VERSION: 0.24.2
+      LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install lychee (pinned + checksum-verified)
+        run: |
+          curl -sSfL -o lychee.tgz "https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/lychee-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${LYCHEE_SHA256}  lychee.tgz" | sha256sum -c -
+          tar xzf lychee.tgz -C "$RUNNER_TEMP"
+          rm lychee.tgz
+
+      # git ls-files = every tracked Markdown file, incl. hidden dirs (.claude/, .github/) a glob skips.
+      - name: Check relative links + anchors
+        run: git ls-files -z '*.md' | xargs -0 "$RUNNER_TEMP/lychee-x86_64-unknown-linux-gnu/lychee" --offline --no-progress --include-fragments
+
+  pr-title:
+    name: PR title (Conventional Commit)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Check the title
+        uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert

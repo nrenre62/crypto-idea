@@ -48,6 +48,7 @@ CONTRIBUTING.
 
 - [TESTING](testing/TESTING.md) — the three test tiers (the hub). Links:
 - [BUGS](testing/BUGS.md) — the bug log (BUG-001, BUG-002, …): date, what happened, status.
+- [pruning](testing/pruning.md) — the lean PRO-account MVP plan: PR sequence, test cases, cost model.
 
 ## Process & delivery
 

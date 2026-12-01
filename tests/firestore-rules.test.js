@@ -941,3 +941,81 @@ test("ONBOARD-GATE: a client can NEVER set the server-only planChosen flag (crea
   // A clean signup (no planChosen) still works — proves the block is only on the flag.
   await assertSucceeds(setDoc(doc(carolDb(), "users", "carol"), { name: "Carol", tier: "free", portfolioCount: 0 }));
 });
+
+// ─── PRUNE hardening (pruning.md) — RED until each fix PR lands ───
+// Owner docs need a CLOSED field list: without keys().hasOnly an owner can add any
+// field and pad a portfolio / coin / transaction doc toward Firestore's 1 MiB cap.
+async function seedTree(db) {
+  await setDoc(doc(db, "users", "alice"), { name: "Alice", tier: "free", portfolioCount: 1, planChosen: true });
+  await setDoc(doc(db, "users", "alice", "portfolios", "p1"), { name: "P1", created: 1, order: 0, coinCount: 1 });
+  await setDoc(doc(db, "users", "alice", "portfolios", "p1", "coins", "bitcoin"),
+    { symbol: "BTC", name: "Bitcoin", thumb: "", addedAt: 1, txCount: 1 });
+  await setDoc(doc(db, "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1"),
+    { type: "buy", amount: 1, priceAtBuy: 100, date: "2024-01-01", createdAt: 1 });
+}
+const PAD = "x".repeat(100000);
+
+test("BUG-230: an owner cannot add an unknown (padding) field to a portfolio doc", async () => {
+  await seed(seedTree);
+  await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { pad: PAD }));
+});
+
+test("BUG-230: an owner cannot add an unknown (padding) field to a coin doc", async () => {
+  await seed(seedTree);
+  await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin"), { pad: PAD }));
+});
+
+test("BUG-230: an owner cannot add an unknown (padding) field to a transaction doc", async () => {
+  await seed(seedTree);
+  await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1"), { pad: PAD }));
+});
+
+test("BUG-230: a legitimate owner edit (rename / tx amount) still succeeds", async () => {
+  await seed(seedTree);
+  await assertSucceeds(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { name: "Renamed" }));
+  await assertSucceeds(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1"), { amount: 2 }));
+});
+
+// Very lean size caps (pruning.md): thesis questions 500, optional findings 250,
+// portfolio name 30, tx date YYYY-MM-DD[THH:MM], Learn ≤ 50 lessons.
+const J = { thesis: "t", changeMyMind: "m", status: "intact", priceAtAdd: 1, createdAt: "2026-01-01T00:00:00.000Z" };
+const coinRef = (db) => doc(db, "users", "alice", "portfolios", "p1", "coins", "bitcoin");
+
+test("BUG-230: journal thesis / changeMyMind are capped at 500 chars", async () => {
+  await seed(seedTree);
+  await assertSucceeds(updateDoc(coinRef(aliceDb()), { journal: { ...J, thesis: "x".repeat(500), changeMyMind: "y".repeat(500) } }));
+  await assertFails(updateDoc(coinRef(aliceDb()), { journal: { ...J, thesis: "x".repeat(501) } }));
+  await assertFails(updateDoc(coinRef(aliceDb()), { journal: { ...J, changeMyMind: "y".repeat(501) } }));
+});
+
+test("BUG-230: each optional research finding is capped at 250 chars", async () => {
+  await seed(seedTree);
+  await assertSucceeds(updateDoc(coinRef(aliceDb()), { journal: { ...J, funnel: { dilution: "d".repeat(250), volume: "v".repeat(250), yield: "y".repeat(250) } } }));
+  await assertFails(updateDoc(coinRef(aliceDb()), { journal: { ...J, funnel: { dilution: "d".repeat(251) } } }));
+  await assertFails(updateDoc(coinRef(aliceDb()), { journal: { ...J, funnel: { yield: "y".repeat(251) } } }));
+});
+
+test("BUG-230: a portfolio name is capped at 30 chars", async () => {
+  await seed(seedTree);
+  await assertSucceeds(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { name: "x".repeat(30) }));
+  await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { name: "x".repeat(31) }));
+});
+
+test("BUG-230: a transaction date must be YYYY-MM-DD or YYYY-MM-DDTHH:MM", async () => {
+  await seed(seedTree);
+  const tx = doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1");
+  await assertSucceeds(updateDoc(tx, { date: "2024-02-03" }));
+  await assertSucceeds(updateDoc(tx, { date: "2024-02-03T10:15" }));
+  await assertFails(updateDoc(tx, { date: "not a date" }));
+  await assertFails(updateDoc(tx, { date: "2024-02-03T10:15:00.000Z-padding" }));
+});
+
+test("BUG-230: Learn progress holds at most 50 short lesson ids", async () => {
+  await seed(seedTree);
+  const ref = doc(aliceDb(), "users", "alice", "learn", "progress");
+  const base = { xp: 1, streak: 1, lastActivity: "2026-01-01", updatedAt: "2026-01-01T00:00:00.000Z" };
+  const ids = (n) => Array.from({ length: n }, (_, i) => "m" + i + "-l1");
+  await assertSucceeds(setDoc(ref, { ...base, completedLessons: ids(50) }));
+  await assertFails(setDoc(ref, { ...base, completedLessons: ids(51) }));
+  await assertFails(setDoc(ref, { ...base, completedLessons: ["x".repeat(5000)] }));   // padded id
+});

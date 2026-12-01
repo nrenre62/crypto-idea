@@ -1,0 +1,6 @@
+{
+  "_comment": "First-load GZIP bytes per page (HTML + up-front JS/CSS), checked by scripts/check-bundle-size.js after every build. Set at measured size + ~10%. Raise one only in the PR that needs it, and say why.",
+  "app.html": 84700,
+  "admin.html": 318000,
+  "index.html": 21200
+}

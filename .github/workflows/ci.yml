@@ -1,7 +1,7 @@
 name: CI
 
 # Server-side gate (Tier A). Nothing here needs a secret:
-# - `npm run build` = vite build + SW stamp + no-names dist guard (VITE_* absent -> inlined undefined, build still passes)
+# - `npm run build` = vite build + SW stamp + no-names dist guard + first-load bundle budget (VITE_* absent -> inlined undefined, build still passes)
 # - `npm run test:unit` = vitest; the server-side files it imports only lazy-require @sentry/node behind a DSN, so no functions deps are needed
 # This is the backstop the local pre-push hook can never be for PRs pushed from off-machine (e.g. Dependabot).
 #
@@ -46,7 +46,7 @@ jobs:
       - name: Install dependencies (root)
         run: npm ci
 
-      - name: Build (vite + SW stamp + no-names dist guard)
+      - name: Build (vite + SW stamp + no-names dist guard + bundle budget)
         run: npm run build
 
       - name: Unit tests (vitest)

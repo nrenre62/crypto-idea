@@ -115,7 +115,7 @@ export async function createPortfolio(uid, name, order = 0, limit = null) {
     const ref = doc(collection(db, "users", uid, "portfolios"));
     const batch = writeBatch(db);
     batch.set(ref, {
-      name: String(name || "").slice(0, 50),   // DI-1 defense clamp (mirror the rule's 1–50)
+      name: String(name || "").slice(0, 30),   // DI-1 defense clamp (mirror the rule's 1–30)
       created: serverTimestamp(),
       order,
       coinCount: 0
