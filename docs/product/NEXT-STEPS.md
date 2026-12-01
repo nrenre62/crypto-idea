@@ -626,7 +626,7 @@ with `p.some(x=>x.id===c.id)` ~L635; transactions were left unguarded.) Duplicat
 key** → the single `confirmTxId` arms **both** rows and `remEntry`'s `filter(e=>e.id!==eid)` removes
 **both**. A second way real duplicate docs get created: the **Add Buy / Save Changes** button
 (AddEntry ~L95) is **not disabled while the write is in flight**, so a double-click fires
-`dbAddTransaction` twice (two unique docs) — the same re-entry gap as [AUTH-DUP](#auth-dup-prevent-duplicate-signup-double-submit--admin-dedupe-detector).
+`dbAddTransaction` twice (two unique docs) — the same re-entry gap as [AUTH-DUP](#auth-dup-prevent-duplicate-signup-double-submit--admin-dedupe-detector---built-2026-08-01--client-lock--read-only-admin-callable).
 The DB layer itself is already correct: `addTransaction` uses a Firestore **auto-id** (unique per doc)
 and `deleteTransaction` deletes exactly one doc by `txId`
 ([`src/api/firebase-database.js`](../../src/api/firebase-database.js) L367-369, L408-419).
@@ -5599,7 +5599,7 @@ This is what makes the switcher choice cheap — the ≤15-portfolio load proble
 - **RESEARCH-RISK** (above): orthogonal; the switcher feeds whichever risk model is live.
 - **If stacked is what the founder meant** (see Reconciliation): re-open with the heavier "load all + per-group
   allocation/risk/pulse + per-group coinOrder" design — a materially larger build than this switcher.
-- **[`PORTFOLIO-SCOPE-MAP`](#portfolio-scope-map-per-portfolio-vs-per-account-tab-by-tab)** (below): Learn is
+- **[`PORTFOLIO-SCOPE-MAP`](#portfolio-scope-map-per-portfolio-vs-per-account-tab-by-tab---decision-log-2026-08-04-interview)** (below): Learn is
   explicitly **per-account** and out of scope for any per-portfolio work.
 
 ---

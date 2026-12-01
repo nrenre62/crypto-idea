@@ -957,22 +957,22 @@ async function seedTree(db) {
 }
 const PAD = "x".repeat(100000);
 
-test("BUG-041: an owner cannot add an unknown (padding) field to a portfolio doc", async () => {
+test("BUG-230: an owner cannot add an unknown (padding) field to a portfolio doc", async () => {
   await seed(seedTree);
   await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { pad: PAD }));
 });
 
-test("BUG-041: an owner cannot add an unknown (padding) field to a coin doc", async () => {
+test("BUG-230: an owner cannot add an unknown (padding) field to a coin doc", async () => {
   await seed(seedTree);
   await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin"), { pad: PAD }));
 });
 
-test("BUG-041: an owner cannot add an unknown (padding) field to a transaction doc", async () => {
+test("BUG-230: an owner cannot add an unknown (padding) field to a transaction doc", async () => {
   await seed(seedTree);
   await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1"), { pad: PAD }));
 });
 
-test("BUG-041: a legitimate owner edit (rename / tx amount) still succeeds", async () => {
+test("BUG-230: a legitimate owner edit (rename / tx amount) still succeeds", async () => {
   await seed(seedTree);
   await assertSucceeds(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { name: "Renamed" }));
   await assertSucceeds(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1"), { amount: 2 }));
@@ -983,27 +983,27 @@ test("BUG-041: a legitimate owner edit (rename / tx amount) still succeeds", asy
 const J = { thesis: "t", changeMyMind: "m", status: "intact", priceAtAdd: 1, createdAt: "2026-01-01T00:00:00.000Z" };
 const coinRef = (db) => doc(db, "users", "alice", "portfolios", "p1", "coins", "bitcoin");
 
-test("BUG-041: journal thesis / changeMyMind are capped at 500 chars", async () => {
+test("BUG-230: journal thesis / changeMyMind are capped at 500 chars", async () => {
   await seed(seedTree);
   await assertSucceeds(updateDoc(coinRef(aliceDb()), { journal: { ...J, thesis: "x".repeat(500), changeMyMind: "y".repeat(500) } }));
   await assertFails(updateDoc(coinRef(aliceDb()), { journal: { ...J, thesis: "x".repeat(501) } }));
   await assertFails(updateDoc(coinRef(aliceDb()), { journal: { ...J, changeMyMind: "y".repeat(501) } }));
 });
 
-test("BUG-041: each optional research finding is capped at 250 chars", async () => {
+test("BUG-230: each optional research finding is capped at 250 chars", async () => {
   await seed(seedTree);
   await assertSucceeds(updateDoc(coinRef(aliceDb()), { journal: { ...J, funnel: { dilution: "d".repeat(250), volume: "v".repeat(250), yield: "y".repeat(250) } } }));
   await assertFails(updateDoc(coinRef(aliceDb()), { journal: { ...J, funnel: { dilution: "d".repeat(251) } } }));
   await assertFails(updateDoc(coinRef(aliceDb()), { journal: { ...J, funnel: { yield: "y".repeat(251) } } }));
 });
 
-test("BUG-041: a portfolio name is capped at 30 chars", async () => {
+test("BUG-230: a portfolio name is capped at 30 chars", async () => {
   await seed(seedTree);
   await assertSucceeds(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { name: "x".repeat(30) }));
   await assertFails(updateDoc(doc(aliceDb(), "users", "alice", "portfolios", "p1"), { name: "x".repeat(31) }));
 });
 
-test("BUG-041: a transaction date must be YYYY-MM-DD or YYYY-MM-DDTHH:MM", async () => {
+test("BUG-230: a transaction date must be YYYY-MM-DD or YYYY-MM-DDTHH:MM", async () => {
   await seed(seedTree);
   const tx = doc(aliceDb(), "users", "alice", "portfolios", "p1", "coins", "bitcoin", "transactions", "t1");
   await assertSucceeds(updateDoc(tx, { date: "2024-02-03" }));
@@ -1012,7 +1012,7 @@ test("BUG-041: a transaction date must be YYYY-MM-DD or YYYY-MM-DDTHH:MM", async
   await assertFails(updateDoc(tx, { date: "2024-02-03T10:15:00.000Z-padding" }));
 });
 
-test("BUG-041: Learn progress holds at most 50 short lesson ids", async () => {
+test("BUG-230: Learn progress holds at most 50 short lesson ids", async () => {
   await seed(seedTree);
   const ref = doc(aliceDb(), "users", "alice", "learn", "progress");
   const base = { xp: 1, streak: 1, lastActivity: "2026-01-01", updatedAt: "2026-01-01T00:00:00.000Z" };

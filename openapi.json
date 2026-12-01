@@ -4,6 +4,10 @@
     "title": "Crypto Idea API",
     "description": "HTTP surface of the CryptoIdea backend (Firebase Cloud Functions + Firestore rules).\n\n1. **Public REST** (`/api/*`) — no auth; cached market data, public config, landing email capture.\n\n2. **Callables** — Firebase `onCall`: POST `{\"data\": …}`, get `{\"result\": …}` or `{\"error\": {message, status, details}}`. Each verifies the ID token and acts on `context.auth.uid` only. Admin callables also need the `{admin:true}` claim with role `manager` or `owner`.\n\n3. **PayPal webhook** (`/paypalWebhook`) — authenticated by PayPal's webhook signature.\n\nSecrets stay server-side and are never returned to a client.",
     "version": "1.0.0-beta",
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    },
     "contact": {
       "name": "Crypto Idea"
     }
@@ -4756,7 +4760,8 @@
                   "amount": {
                     "type": "number",
                     "description": "Units transacted; finite, > 0, ≤ 1e15.",
-                    "exclusiveMinimum": 0,
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
                     "maximum": 1000000000000000
                   },
                   "priceAtBuy": {

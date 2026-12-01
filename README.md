@@ -131,7 +131,11 @@ npm run test:rules        # Firestore security-rules tests (Firebase emulator)
 npm run test:integration  # data layer + live callables over HTTP (emulator)
 ```
 
-CI (`.github/workflows/ci.yml`) runs all three tiers on every push. The `:solo` variants
+CI (`.github/workflows/ci.yml`) runs all three tiers on every push, and
+`.github/workflows/security.yml` adds a secret scan, a PR dependency review and an `npm audit` gate (CodeQL runs as
+GitHub's default setup), and
+`.github/workflows/lint.yml` lints the workflows, `openapi.json`, the docs' links and the PR title — the full
+list of checks is in [`PR-WORKFLOW.md`](docs/product/PR-WORKFLOW.md) §6. The `:solo` variants
 (`test:rules:solo`, `test:integration:solo`) run on isolated ports so tests work while a full
 `start:all` stack is up.
 

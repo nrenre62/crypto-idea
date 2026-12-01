@@ -1966,7 +1966,7 @@ exports.addCoinGuarded = functions.https.onCall(async (data, context) => {
       throw new functions.https.HttpsError("invalid-argument", "The journal is malformed.", { reason: "invalid-or-denied" });
     }
     const funnelIn = (j.funnel && typeof j.funnel === "object" && !Array.isArray(j.funnel)) ? j.funnel : {};
-    // Reject any over-length prose field. BUG-041: mirrors firestore.rules validJournal —
+    // Reject any over-length prose field. BUG-230: mirrors firestore.rules validJournal —
     // the two thesis questions ≤ 500 chars, each optional finding ≤ 250.
     const tooLong = (v, max) => typeof v === "string" && v.length > max;
     if (tooLong(j.thesis, 500) || tooLong(j.changeMyMind, 500) ||
