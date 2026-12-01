@@ -2146,3 +2146,19 @@ test("BUG-231: reconcileMyCounters is gone, so no account can trigger a whole-tr
   const r = await callAsSafe("reconcileMyCounters", await idTokenFor(email), {});
   assert.strictEqual(r.status, 404, "the callable must not exist: " + JSON.stringify(r.body));
 });
+
+// BUG-231 review: with no repair pass left, every server counter write must be exact. A plan
+// recorded (PayPal activation / devSetMyTier / chooseFreePlan → ensureDefaultPortfolio) while a
+// portfolio is mid-delete (tombstoned by deleteItemGuarded, counter already −1, subtree not gone
+// yet) must not count the dying portfolio back in, or portfolioCount stays one too high forever.
+test("BUG-231: recording a plan mid-delete doesn't count the portfolio being deleted", async () => {
+  const email = `rc_mid_delete_${stamp}@example.com`;
+  const uid = await seedDeleteTree(email);
+  // the state deleteItemGuarded's tombstone transaction leaves while recursiveDelete runs
+  await portOf(uid, "p2").update({ deleting: true });
+  await db.collection("users").doc(uid).update({ portfolioCount: 1 });
+  const r = await callAsSafe("devSetMyTier", await idTokenFor(email), { tier: "pro" });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  assert.strictEqual((await db.collection("users").doc(uid).get()).data().portfolioCount, 1,
+    "only the one live portfolio counts");
+});
