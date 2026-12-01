@@ -1024,6 +1024,93 @@
         ]
       }
     },
+    "/deleteItemGuarded": {
+      "post": {
+        "operationId": "deleteItemGuarded",
+        "summary": "Delete a transaction, a coin or a portfolio (BUG-043)",
+        "description": "Callable. The only way to delete a transaction, a coin or a portfolio (firestore.rules denies every client delete). {portfolioId} deletes the portfolio with every coin and transaction under it; {portfolioId, coinId} deletes the coin with all its transactions; {portfolioId, coinId, txId} deletes one transaction. The parent counter drops by exactly 1. The caller's last portfolio can't be deleted. 500 deletes/UTC day. Acts on context.auth.uid only. Returns { success }.",
+        "tags": [
+          "Account"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteItemGuardedEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteItemGuardedResultEnvelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid-argument (bad or unknown field) / failed-precondition (the last portfolio). details.reason: invalid-or-denied or last-portfolio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallableError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallableError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not-found — the item no longer exists. details.reason:not-found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallableError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "resource-exhausted — the 500/UTC-day delete budget was tripped. Carries details.reason:'rate-limited'.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallableError"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unexpected error — see the error body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallableError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "FirebaseAuth": []
+          }
+        ]
+      }
+    },
     "/cancelSubscription": {
       "post": {
         "operationId": "cancelSubscription",
@@ -4737,6 +4824,64 @@
             "additionalProperties": false
           }
         },
+        "additionalProperties": false
+      },
+      "DeleteItemGuardedEnvelope": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "portfolioId": {
+                "type": "string",
+                "description": "The caller's own portfolio. Alone, the whole portfolio is deleted.",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "coinId": {
+                "type": "string",
+                "description": "With portfolioId: delete this coin and all its transactions.",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "txId": {
+                "type": "string",
+                "description": "With portfolioId + coinId: delete this one transaction.",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "portfolioId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "DeleteItemGuardedResultEnvelope": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "object",
+            "properties": {
+              "success": {
+                "type": "boolean",
+                "description": "True when the item was deleted."
+              }
+            },
+            "required": [
+              "success"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "result"
+        ],
         "additionalProperties": false
       },
       "CancelSubscriptionEnvelope": {

@@ -18,8 +18,8 @@
 
 import {
   collection, doc, setDoc, getDoc, getDocFromServer, getDocs,
-  deleteDoc, updateDoc, deleteField, query, orderBy,
-  serverTimestamp, writeBatch, increment, onSnapshot, runTransaction
+  updateDoc, deleteField, query, orderBy,
+  serverTimestamp, writeBatch, increment, onSnapshot
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "./firebase.config.js";
@@ -97,7 +97,7 @@ export async function getPortfolios(uid, _retriesLeft = 2) {
     const ref = collection(db, "users", uid, "portfolios");
     const q = query(ref, orderBy("order"));
     const snap = await getDocs(q);
-    const portfolios = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const portfolios = snap.docs.filter(live).map(d => ({ id: d.id, ...d.data() }));
     return { success: true, portfolios };
   } catch (error) {
     if (_retriesLeft > 0) {
@@ -131,38 +131,28 @@ export async function createPortfolio(uid, name, order = 0, limit = null) {
   }
 }
 
-// Delete a portfolio and all its coins/transactions
-export async function deletePortfolio(uid, portfolioId) {
+// BUG-043: a coin / portfolio the server is deleting carries a `deleting` tombstone until its
+// subtree is gone — the app treats it as already removed.
+const live = (d) => d.data().deleting !== true;
+
+// BUG-043: every delete is server-owned. deleteItemGuarded removes the whole subtree (a coin
+// with all its transactions, a portfolio with everything in it) and decrements the parent
+// counter by exactly 1, so nothing is orphaned and no counter drifts. Maps the callable error
+// back to the { success, code, reason } contract the app already uses.
+async function deleteItem(payload) {
   try {
-    const portRef = doc(db, "users", uid, "portfolios", portfolioId);
-    // Pre-check so a stale delete (already removed on another device) reports not-found.
-    const portSnap = await getDoc(portRef);
-    if (!portSnap.exists()) return { success: false, code: "not-found", reason: "not-found" };
-
-    const batch = writeBatch(db);
-    // Delete all transactions in all coins
-    const coinsSnap = await getDocs(
-      collection(db, "users", uid, "portfolios", portfolioId, "coins")
-    );
-    for (const coinDoc of coinsSnap.docs) {
-      const txSnap = await getDocs(
-        collection(db, "users", uid, "portfolios", portfolioId, "coins", coinDoc.id, "transactions")
-      );
-      txSnap.docs.forEach(tx => batch.delete(tx.ref));
-      batch.delete(coinDoc.ref);
-    }
-
-    // API-SECURITY (counter-forge fix): delete the portfolio but do NOT decrement portfolioCount
-    // client-side — firestore.rules now forbids a client counter DECREASE (a standalone decrement
-    // could forge a lower count past the tier cap). The count is left too-high (FAIL-SAFE — it can
-    // only make the cap stricter) and brought back to truth by the trusted reconcileMyCounters
-    // callable, which the app fires after a delete. See counterNoForge in firestore.rules.
-    batch.delete(portRef);
-    await batch.commit();
+    await httpsCallable(functions, "deleteItemGuarded")(payload);
     return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message, code: error.code };
+  } catch (err) {
+    const raw = err.code || "";
+    const code = raw.startsWith("functions/") ? raw.slice("functions/".length) : raw;
+    return { success: false, error: err.message, code, reason: err.details?.reason || (code === "not-found" ? "not-found" : undefined) };
   }
+}
+
+// Delete a portfolio and all its coins/transactions (server-owned, BUG-043).
+export async function deletePortfolio(_uid, portfolioId) {
+  return deleteItem({ portfolioId });
 }
 
 // Rename a portfolio (name only). coinCount is left untouched, so the rules'
@@ -206,6 +196,7 @@ export async function getCoins(uid, portfolioId) {
 
     const coins = [];
     for (const coinDoc of coinsSnap.docs) {
+      if (!live(coinDoc)) continue;
       const coin = { id: coinDoc.id, ...coinDoc.data() };
 
       // Get transactions for this coin
@@ -236,7 +227,7 @@ export async function getCoinsMeta(uid, portfolioId) {
   try {
     const coinsRef = collection(db, "users", uid, "portfolios", portfolioId, "coins");
     const coinsSnap = await getDocs(coinsRef);
-    const coins = coinsSnap.docs.map((d) => ({ id: d.id, ...d.data(), entries: [] }));
+    const coins = coinsSnap.docs.filter(live).map((d) => ({ id: d.id, ...d.data(), entries: [] }));
     return { success: true, coins };
   } catch (error) {
     return { success: false, error: error.message, code: error.code };
@@ -343,29 +334,8 @@ export async function saveLearnProgress(uid, progress) {
 }
 
 // Remove a coin and all its transactions
-export async function removeCoin(uid, portfolioId, coinId) {
-  try {
-    const coinRef = doc(db, "users", uid, "portfolios", portfolioId, "coins", coinId);
-    // Pre-check so a stale/duplicate delete reports not-found.
-    const coinSnap = await getDoc(coinRef);
-    if (!coinSnap.exists()) return { success: false, code: "not-found", reason: "not-found" };
-
-    const batch = writeBatch(db);
-    // Delete all transactions
-    const txSnap = await getDocs(
-      collection(db, "users", uid, "portfolios", portfolioId, "coins", coinId, "transactions")
-    );
-    txSnap.docs.forEach(tx => batch.delete(tx.ref));
-
-    // API-SECURITY (counter-forge fix): delete the coin but do NOT decrement coinCount client-side
-    // (firestore.rules now forbids a client counter DECREASE). Count is left fail-safe-high and
-    // reconciled server-side. See counterNoForge in firestore.rules.
-    batch.delete(coinRef);
-    await batch.commit();
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message, code: error.code };
-  }
+export async function removeCoin(_uid, portfolioId, coinId) {
+  return deleteItem({ portfolioId, coinId });   // the coin + all its transactions (BUG-043)
 }
 
 
@@ -434,23 +404,8 @@ export async function updateTransaction(uid, portfolioId, coinId, txId, txData) 
 }
 
 // Delete a transaction. Reports not-found for a stale/duplicate delete.
-export async function deleteTransaction(uid, portfolioId, coinId, txId) {
-  const txRef = doc(db, "users", uid, "portfolios", portfolioId, "coins", coinId, "transactions", txId);
-  try {
-    // API-SECURITY (counter-forge fix): delete the tx but do NOT decrement txCount client-side
-    // (firestore.rules now forbids a client counter DECREASE). Count is left fail-safe-high and
-    // reconciled server-side. The exists-check still reports not-found for a stale delete.
-    const outcome = await runTransaction(db, async (t) => {
-      const snap = await t.get(txRef);
-      if (!snap.exists()) return "not-found";
-      t.delete(txRef);
-      return "ok";
-    });
-    if (outcome === "not-found") return { success: false, code: "not-found", reason: "not-found" };
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message, code: error.code };
-  }
+export async function deleteTransaction(_uid, portfolioId, coinId, txId) {
+  return deleteItem({ portfolioId, coinId, txId });   // decrements txCount exactly (BUG-043)
 }
 
 
@@ -470,7 +425,7 @@ export async function deleteTransaction(uid, portfolioId, coinId, txId) {
 export function watchPortfolios(uid, onChange, onError) {
   const q = query(collection(db, "users", uid, "portfolios"), orderBy("order"));
   return onSnapshot(q,
-    (snap) => onChange(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    (snap) => onChange(snap.docs.filter(live).map((d) => ({ id: d.id, ...d.data() }))),
     (e) => { if (onError) onError(e); });
 }
 
@@ -494,7 +449,7 @@ export function watchCoins(uid, portfolioId, onChange, onError) {
       for (const ch of snap.docChanges()) {
         if (myGen !== gen) return;                     // superseded mid-await — stop
         const id = ch.doc.id;
-        if (ch.type === "removed") { cache.delete(id); continue; }
+        if (ch.type === "removed" || !live(ch.doc)) { cache.delete(id); continue; }   // BUG-043: being deleted = gone
         const coin = { id, ...ch.doc.data() };
         const txSnap = await getDocs(query(
           collection(db, "users", uid, "portfolios", portfolioId, "coins", id, "transactions"),
