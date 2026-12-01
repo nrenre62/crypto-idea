@@ -410,7 +410,7 @@ service cloud.firestore {
 
     function validPortfolioData() {
       let data = request.resource.data;
-      // BUG-041: CLOSED shape — no unknown (padding) field can be added.
+      // BUG-230: CLOSED shape — no unknown (padding) field can be added.
       return data.keys().hasOnly(['name', 'created', 'order', 'coinCount', 'coinOrder'])
              && data.name is string
              && data.name.size() > 0
@@ -423,7 +423,7 @@ service cloud.firestore {
 
     function validCoinData() {
       let data = request.resource.data;
-      // BUG-041: CLOSED shape — no unknown (padding) field can be added.
+      // BUG-230: CLOSED shape — no unknown (padding) field can be added.
       return data.keys().hasOnly(['symbol', 'name', 'thumb', 'addedAt', 'txCount', 'journal'])
              && data.symbol is string && data.symbol.size() > 0 && data.symbol.size() <= 20
              && data.name is string && data.name.size() > 0 && data.name.size() <= 64
@@ -472,7 +472,7 @@ service cloud.firestore {
 
     function validTransactionData() {
       let data = request.resource.data;
-      // BUG-041: CLOSED shape — no unknown (padding) field can be added.
+      // BUG-230: CLOSED shape — no unknown (padding) field can be added.
       return data.keys().hasOnly(['type', 'amount', 'priceAtBuy', 'date', 'createdAt'])
              && data.type in ['buy', 'sell']
              && data.amount is number

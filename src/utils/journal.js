@@ -1,6 +1,6 @@
 import { FUNNEL_FIELDS } from "../data/journal-funnel.js";
 
-// DI-1 / BUG-041: the client caps for the journal free text. Mirror firestore.rules
+// DI-1 / BUG-230: the client caps for the journal free text. Mirror firestore.rules
 // validJournal / validFunnel so an over-long field is stopped at the input, never rejected
 // server-side and mislabelled. THESIS_MAX = each of the two thesis questions; FINDING_MAX =
 // each optional research finding. One source of truth for every maxLength.

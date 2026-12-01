@@ -66,12 +66,12 @@ describe("isThesisIncomplete (R24)", () => {
   });
 });
 
-describe("BUG-041: very lean journal caps", () => {
-  it("the thesis questions cap at 500 and each optional finding at 250", () => {
+describe("very lean journal caps", () => {
+  it("BUG-230: the thesis questions cap at 500 and each optional finding at 250", () => {
     expect(THESIS_MAX).toBe(500);
     expect(FINDING_MAX).toBe(250);
   });
-  it("cleanFunnel trims a finding to 250 chars", () => {
+  it("BUG-230: cleanFunnel trims a finding to 250 chars", () => {
     expect(cleanFunnel({ dilution: "d".repeat(400) }).dilution).toHaveLength(250);
   });
 });
