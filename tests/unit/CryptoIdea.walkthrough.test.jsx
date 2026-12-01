@@ -73,7 +73,7 @@ vi.mock("../../src/api/billing.js", () => ({
   cancelSubscription: cancelSubscriptionMock,
   scheduleProDowngrade: scheduleProDowngradeMock,
 }));
-// account.js keeps its real functions (devSetMyTier/reconcileMyCounters/chooseFreePlan are
+// account.js keeps its real functions (devSetMyTier/chooseFreePlan are
 // harmlessly no-op'd through the already-mocked httpsCallable, exactly as before) but the
 // reactivate/resolve wrappers become assertable spies so PR-C1's "finish the job"
 // (keepPlan/declineProRecheckout still call the server but no longer saveProfile) can be pinned.

@@ -422,7 +422,11 @@ async function ensureDefaultPortfolio(uid) {
       t.set(portfolios.doc("default"), { name: "My Portfolio", created: Date.now(), order: 0, coinCount: 0 });
       t.set(userRef, { portfolioCount: 1 }, { merge: true });
     } else {
-      t.set(userRef, { portfolioCount: pSnap.size }, { merge: true });
+      // BUG-231: a portfolio mid-delete (deleteItemGuarded's `deleting` tombstone — its counter
+      // is already −1, the subtree is still going) is gone; counting it would leave the counter
+      // one too high for good, now that there is no repair pass.
+      const live = pSnap.docs.filter((d) => d.get("deleting") !== true).length;
+      t.set(userRef, { portfolioCount: live }, { merge: true });
     }
   });
 }
@@ -2002,7 +2006,7 @@ exports.addCoinGuarded = functions.https.onCall(async (data, context) => {
   const cool = await checkCooldown(db, { uid, key: "addCoin", cooldownMs: ADD_COOLDOWN_MS });
   if (!cool.allowed) throw new functions.https.HttpsError("resource-exhausted", "You're adding coins too fast — please wait a moment and try again.", { reason: "rate-limited" });
   // 5) Per-uid daily COUNT budget (100/UTC-day) — bounds a scripted add loop. Count-based, the same
-  // primitive the createSubscription/reconcile limiters use; a denied call consumes nothing.
+  // primitive the createSubscription limiter uses; a denied call consumes nothing.
   const budget = await consumeDailyBudget(db, { uid, key: "addCoin", limit: ADD_DAILY_LIMIT });
   if (!budget.allowed) throw new functions.https.HttpsError("resource-exhausted", "You've reached today's add-coin limit — please try again tomorrow.", { reason: "rate-limited" });
 
@@ -2224,49 +2228,6 @@ exports.deleteItemGuarded = functions.https.onCall(async (data, context) => {
   });
   await db.recursiveDelete(portRef);     // the portfolio + every coin + every transaction
   return { success: true };
-});
-
-// ─── Self-service (DI-3): recompute the caller's OWN aggregate counters from real docs ───
-// The counter fields (portfolioCount / coinCount / txCount) can drift from the actual doc
-// counts — e.g. a re-add that took the rules UPDATE path inflated coinCount, or a stale/
-// duplicate delete decremented it twice. Drift is PERMANENT and fires a FALSE "limit"
-// before the real cap. This recomputes every counter in the caller's own tree from the
-// source of truth (the docs) and writes the corrections via the Admin SDK (which bypasses
-// the counterDeltaOk rule, so it can jump a counter straight to the true value). Acts only
-// on context.auth.uid — no IDOR. The client calls it when a write is denied as 'limit'.
-exports.reconcileMyCounters = functions.https.onCall(async (data, context) => {
-  if (!context.auth) {
-    throw new functions.https.HttpsError("unauthenticated", "Sign in first.");
-  }
-  assertNoUnknownKeys(data, []);
-  const uid = context.auth.uid;
-  // API-SECURITY (read amplification): recomputing the whole tree is bounded per UTC-day so a
-  // scripted loop can't drive unbounded reads/writes. Generous ceiling — the app calls this only
-  // after a delete or on a drift-corrected retry, never in a tight legitimate loop.
-  const rcBudget = await consumeDailyBudget(db, { uid, key: "reconcile", limit: 500 });
-  if (!rcBudget.allowed) throw new functions.https.HttpsError("resource-exhausted", "Too many account-sync attempts today — please try again tomorrow.");
-  const userRef = db.collection("users").doc(uid);
-  const pSnap = await userRef.collection("portfolios").get();
-  const updates = [];   // {ref, data} — committed in ≤450-op chunks (batch limit is 500)
-  for (const p of pSnap.docs) {
-    const cSnap = await p.ref.collection("coins").get();
-    for (const co of cSnap.docs) {
-      const txSnap = await co.ref.collection("transactions").get();
-      if ((co.data().txCount || 0) !== txSnap.size) updates.push({ ref: co.ref, data: { txCount: txSnap.size } });
-    }
-    if ((p.data().coinCount || 0) !== cSnap.size) updates.push({ ref: p.ref, data: { coinCount: cSnap.size } });
-  }
-  const userSnap = await userRef.get();
-  if (userSnap.exists && (userSnap.data().portfolioCount || 0) !== pSnap.size) {
-    updates.push({ ref: userRef, data: { portfolioCount: pSnap.size } });
-  }
-  for (let i = 0; i < updates.length; i += 450) {
-    const batch = db.batch();
-    updates.slice(i, i + 450).forEach((u) => batch.update(u.ref, u.data));
-    await batch.commit();
-  }
-  await writeAudit(context, "reconcileMyCounters", { targetUid: uid, details: "fixed=" + updates.length });
-  return { success: true, fixed: updates.length };
 });
 
 // ─── Onboard gate (ONBOARD-GATE): record the FREE plan choice, server-side ───

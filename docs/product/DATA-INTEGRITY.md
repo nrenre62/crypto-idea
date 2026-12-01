@@ -30,9 +30,8 @@ The session hook (`src/hooks/useAuthSession.js`) and a reconciliation effect in 
 Per-user counters (`portfolioCount`, `coinCount`, `txCount`) cannot be driven down by a client, which would otherwise let a user slip past a tier cap.
 
 - `firestore.rules` `counterNoForge(field)` allows a client counter write only to stay equal or rise by exactly 1 (the create path's `+1`). A client can never decrement.
-- Client deletes therefore leave the counter fail-safe high (it can only make the cap stricter), never low.
-- The `reconcileMyCounters` callable (`functions/index.js`) recomputes `portfolioCount` / `coinCount` / `txCount` from the real documents in the caller's own tree, using the Admin SDK so it bypasses the client rule. It acts only on `context.auth.uid` (no cross-tenant access), is bounded by a per-uid daily budget, and is audited.
-- The client fires `reconcileMyCounters` silently after a delete (to bring a fail-safe-high count back to truth) and again on a `'limit'` denial (to correct drift so the user can retry against the real count).
+- Adds and deletes are server-owned: `addCoinGuarded` / `addTransactionGuarded` raise a counter by exactly 1 and `deleteItemGuarded` removes the whole subtree and lowers the parent counter by exactly 1, each inside one Firestore transaction. Portfolio create is one client batch (doc + `+1`). Client deletes are denied.
+- So the counters never drift and there is no repair pass. The old `reconcileMyCounters` callable, which re-read the caller's whole tree, was removed (BUG-231); a `'limit'` denial is a genuine cap and shows the upgrade hint directly.
 
 The `users/{uid}` document is a closed shape: the create allowlist uses `hasOnly`, and the privileged, server-only fields (`subscription`, `billingCycle`, `tierBeforeFailure`, `paypalSubscriptionId`, `premiumLimits`, `deleted`, `deletedAt`, `planChosen`) are blocked from any client write. The blanket admin write/delete branches over user data are owner-only, so a manager's browser token cannot bypass the closed shape or `counterNoForge` from devtools.
 

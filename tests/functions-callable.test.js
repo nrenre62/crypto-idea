@@ -2137,3 +2137,28 @@ test("BUG-232: no add can land under a coin or portfolio that is being deleted",
   const ptx = await callAsSafe("addTransactionGuarded", await idTokenFor(ptEmail), addTxData("p1", "bitcoin"));
   assert.strictEqual(ptx.status, 400, "a tx under a deleting PORTFOLIO is refused: " + JSON.stringify(ptx.body));
 });
+
+// BUG-231: reconcileMyCounters re-read the caller's whole tree (≈75k docs at PRO limits) up to
+// 500×/day. Server-owned deletes (BUG-232) keep every counter exact, so it is removed outright.
+test("BUG-231: reconcileMyCounters is gone, so no account can trigger a whole-tree re-read", async () => {
+  const email = `rc_gone_${stamp}@example.com`;
+  await seedDeleteTree(email);
+  const r = await callAsSafe("reconcileMyCounters", await idTokenFor(email), {});
+  assert.strictEqual(r.status, 404, "the callable must not exist: " + JSON.stringify(r.body));
+});
+
+// BUG-231 review: with no repair pass left, every server counter write must be exact. A plan
+// recorded (PayPal activation / devSetMyTier / chooseFreePlan → ensureDefaultPortfolio) while a
+// portfolio is mid-delete (tombstoned by deleteItemGuarded, counter already −1, subtree not gone
+// yet) must not count the dying portfolio back in, or portfolioCount stays one too high forever.
+test("BUG-231: recording a plan mid-delete doesn't count the portfolio being deleted", async () => {
+  const email = `rc_mid_delete_${stamp}@example.com`;
+  const uid = await seedDeleteTree(email);
+  // the state deleteItemGuarded's tombstone transaction leaves while recursiveDelete runs
+  await portOf(uid, "p2").update({ deleting: true });
+  await db.collection("users").doc(uid).update({ portfolioCount: 1 });
+  const r = await callAsSafe("devSetMyTier", await idTokenFor(email), { tier: "pro" });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body));
+  assert.strictEqual((await db.collection("users").doc(uid).get()).data().portfolioCount, 1,
+    "only the one live portfolio counts");
+});

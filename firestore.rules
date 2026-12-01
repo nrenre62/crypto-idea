@@ -204,10 +204,9 @@ service cloud.firestore {
     // decrement (an owner updating ONLY the counter, with no accompanying child delete) forged a
     // lower count to slip past the cap, then created again — unbounded, defeating the paywall AND
     // the #20 denial-of-wallet ceiling. So the owner may only KEEP the counter the same or raise
-    // it by exactly 1 (the create path's +1). The counter is brought DOWN to the true value ONLY
-    // by the trusted reconcileMyCounters callable (Admin SDK — recomputes from real docs, bypasses
-    // this rule). Client deletes therefore no longer decrement; the resulting too-high count is
-    // FAIL-SAFE (it can only make the cap stricter) and is reconciled server-side.
+    // it by exactly 1 (the create path's +1). The counter is brought DOWN only by the server-owned
+    // delete (deleteItemGuarded — Admin SDK, exactly −1 per removed child, BUG-232); client deletes
+    // are denied outright, so the counter never drifts and needs no repair pass (BUG-231).
     function counterNoForge(field) {
       let oldVal = resource.data.get(field, 0);
       let newVal = request.resource.data.get(field, 0);

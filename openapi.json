@@ -1554,73 +1554,6 @@
         ]
       }
     },
-    "/reconcileMyCounters": {
-      "post": {
-        "operationId": "reconcileMyCounters",
-        "summary": "Recompute the signed-in user's aggregate counters from real docs",
-        "description": "Callable. Recomputes portfolioCount/coinCount/txCount for the caller's own tree, fixing drift that could fire a false limit.",
-        "tags": [
-          "Account"
-        ],
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmptyEnvelope"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Counters reconciled.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ReconcileResultEnvelope"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not signed in.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CallableError"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limited / resource exhausted — retry later.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CallableError"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Unexpected error — see the error body.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CallableError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "FirebaseAuth": []
-          }
-        ]
-      }
-    },
     "/devSetMyTier": {
       "post": {
         "operationId": "devSetMyTier",
@@ -5024,26 +4957,6 @@
                   "type": "object",
                   "additionalProperties": true
                 }
-              }
-            },
-            "additionalProperties": false
-          }
-        },
-        "additionalProperties": false
-      },
-      "ReconcileResultEnvelope": {
-        "type": "object",
-        "properties": {
-          "result": {
-            "type": "object",
-            "properties": {
-              "success": {
-                "type": "boolean"
-              },
-              "fixed": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 1000000000000
               }
             },
             "additionalProperties": false

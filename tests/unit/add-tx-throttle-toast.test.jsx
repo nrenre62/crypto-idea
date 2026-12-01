@@ -4,14 +4,14 @@
  * The rewired addTransaction returns the NEW reason:'rate-limited' (the addTransactionGuarded
  * 0.5s cooldown / 500-per-day cap). The app's addEntry handler must give that a DISTINCT, honest
  * throttle toast — NOT the misleading "Check your connection" fallback and NOT the plan-limit/
- * upgrade path — and must NOT fire the counter-reconcile (that self-heal is the genuine-cap path
- * only). A real reason:'limit' must still take the upgrade/reconcile path (regression guard).
+ * upgrade path. A real reason:'limit' must still show the upgrade hint (regression guard) —
+ * directly, with no whole-account counter re-read (BUG-231 removed reconcileMyCounters).
  * Mirrors add-coin-throttle-toast.test.jsx (CRYP-109) for the transaction path.
  *
  * Mounts the REAL app (Firebase/network mocked) as a signed-in free user with one held coin and
  * drives Portfolio → coin → Detail → + Buy → Add Buy, the flow that invokes addEntry.
  */
-import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("firebase/functions", () => ({ httpsCallable: () => vi.fn() }));
@@ -58,8 +58,8 @@ vi.mock("../../src/api/billing.js", () => ({
   createSubscription: vi.fn(), cancelSubscription: vi.fn(), scheduleProDowngrade: vi.fn(),
 }));
 
-// account.js keeps its real functions EXCEPT reconcileMyCounters, which becomes a spy so we can
-// assert the limit/upgrade path fires (limit) but the throttle path does NOT (rate-limited).
+// account.js keeps its real functions; a reconcileMyCounters spy is injected so the tests can
+// prove nothing calls a whole-account counter re-read any more (BUG-231 removed it).
 const { reconcileMock } = vi.hoisted(() => ({ reconcileMock: vi.fn() }));
 vi.mock("../../src/api/account.js", async (importOriginal) => {
   const actual = await importOriginal();
@@ -89,7 +89,6 @@ describe("addEntry handler throttle toast (CRYP-111)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    reconcileMock.mockResolvedValue({ success: false, fixed: false });
   });
 
   it("CRYP-111: a rate-limited transaction add shows a distinct throttle toast and never calls reconcileMyCounters", async () => {
@@ -103,19 +102,21 @@ describe("addEntry handler throttle toast (CRYP-111)", () => {
     expect(alert.textContent).toMatch(/too fast|slow down|wait|moment/i);
     expect(alert.textContent).not.toMatch(/upgrade/i);
     expect(alert.textContent).not.toMatch(/check your connection/i);
-    // a throttle is transient — it must NOT trigger the counter self-heal (that's the genuine-cap path).
+    // a throttle must never trigger a whole-account counter re-read (BUG-231).
     expect(reconcileMock).not.toHaveBeenCalled();
   });
 
-  it("CRYP-111: a genuine reason:'limit' add still fires the upgrade/reconcile path (regression guard)", async () => {
+  it("BUG-231: a genuine reason:'limit' add shows the upgrade hint without re-reading the account (CRYP-111 regression guard)", async () => {
     loginAs();
     addTransaction.mockResolvedValueOnce({ success: false, code: "permission-denied", reason: "limit" });
     render(<CryptoIdea />);
     await screen.findByText(/My Assets/i);
     await addBuyViaDetail();
-    // the cap path self-heals the counters, then surfaces the upgrade hint.
-    await waitFor(() => expect(reconcileMock).toHaveBeenCalled());
+    // a genuine cap surfaces the upgrade hint straight away — the counters are exact, so there is
+    // no whole-account re-read (and no "we re-synced your account" retry message).
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/limit|upgrade/i);
+    expect(alert.textContent).not.toMatch(/re-synced/i);
+    expect(reconcileMock).not.toHaveBeenCalled();
   });
 });

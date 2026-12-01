@@ -4,6 +4,7 @@ vi.mock("firebase/functions", () => ({ httpsCallable: vi.fn() }));
 vi.mock("../../src/api/firebase.config.js", () => ({ functions: { _tag: "fns" } }));
 
 import { httpsCallable } from "firebase/functions";
+import * as accountApi from "../../src/api/account.js";
 import { exportMyData, deleteMyAccount } from "../../src/api/account.js";
 
 describe("api/account", () => {
@@ -23,5 +24,10 @@ describe("api/account", () => {
     await deleteMyAccount();
     expect(httpsCallable).toHaveBeenCalledWith({ _tag: "fns" }, "deleteMyAccount");
     expect(call).toHaveBeenCalled();
+  });
+
+  it("BUG-231: the whole-account counter re-read (reconcileMyCounters) is no longer exposed", () => {
+    // Server-owned adds/deletes keep the counters exact, so the app has nothing to repair.
+    expect("reconcileMyCounters" in accountApi).toBe(false);
   });
 });

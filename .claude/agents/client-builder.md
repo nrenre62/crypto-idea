@@ -49,9 +49,8 @@ the Firestore data layer (`firebase-*.js`), components, and CSS. Scope: `src/**`
     descendant one.
   - Reuse shared primitives — `<Modal>`, `<Logo>`, `<CoinIcon>`, `SettingsScreen`,
     `Ic.*` — instead of re-rolling a modal/close/logo/icon.
-- **Data layer:** maintain counters with `writeBatch` + `increment`; client deletes
-  do **not** decrement gated counters (the too-high count is reconciled server-side
-  by `reconcileMyCounters`). Respect the live-sync watchers (`watchPortfolios`/
+- **Data layer:** maintain counters with `writeBatch` + `increment`; deletes go
+  through the server-owned `deleteItemGuarded` callable, which keeps counters exact. Respect the live-sync watchers (`watchPortfolios`/
   `watchCoins`/`watchLearnProgress`).
 - **No-names guard:** never put a real investor name (Buffett/Munger/Marks/Graham)
   into shipped copy — the build fails on it.

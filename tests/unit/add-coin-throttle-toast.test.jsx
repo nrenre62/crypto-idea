@@ -3,9 +3,9 @@
  *
  * The rewired addCoin returns the NEW reason:'rate-limited' (the addCoinGuarded 2s cooldown /
  * 100-per-day cap). The app's add handler must give that a DISTINCT, honest throttle toast —
- * NOT the misleading "Check your connection" fallback and NOT the plan-limit/upgrade path — and
- * must NOT fire the counter-reconcile (that self-heal is the genuine-cap path only). A real
- * reason:'limit' must still take the upgrade/reconcile path (regression guard).
+ * NOT the misleading "Check your connection" fallback and NOT the plan-limit/upgrade path. A real
+ * reason:'limit' must still show the upgrade hint (regression guard) — directly, with no
+ * whole-account counter re-read (BUG-231 removed reconcileMyCounters).
  *
  * Mounts the REAL app (Firebase/network mocked) as a signed-in free user and drives the real
  * Search → Buy-Journal → Save flow that invokes the handler (mirrors the walkthrough add flow).
@@ -14,7 +14,7 @@
  * failToast(...,"Couldn't add coin. Check your connection.") — the throttle-message assertion
  * fails for the right reason. GREEN once the handler adds the throttle branch (+ errors.js).
  */
-import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("firebase/functions", () => ({ httpsCallable: () => vi.fn() }));
@@ -59,8 +59,8 @@ vi.mock("../../src/api/billing.js", () => ({
   createSubscription: vi.fn(), cancelSubscription: vi.fn(), scheduleProDowngrade: vi.fn(),
 }));
 
-// account.js keeps its real functions EXCEPT reconcileMyCounters, which becomes a spy so we can
-// assert the limit/upgrade path fires (limit) but the throttle path does NOT (rate-limited).
+// account.js keeps its real functions; a reconcileMyCounters spy is injected so the tests can
+// prove nothing calls a whole-account counter re-read any more (BUG-231 removed it).
 const { reconcileMock } = vi.hoisted(() => ({ reconcileMock: vi.fn() }));
 vi.mock("../../src/api/account.js", async (importOriginal) => {
   const actual = await importOriginal();
@@ -95,7 +95,6 @@ describe("add-coin handler throttle toast (CRYP-109)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    reconcileMock.mockResolvedValue({ success: false, fixed: false });
   });
 
   it("CRYP-109: a rate-limited add shows a distinct throttle toast and never calls reconcileMyCounters", async () => {
@@ -109,19 +108,21 @@ describe("add-coin handler throttle toast (CRYP-109)", () => {
     expect(alert.textContent).toMatch(/too fast|slow down|wait|moment/i);
     expect(alert.textContent).not.toMatch(/upgrade/i);
     expect(alert.textContent).not.toMatch(/check your connection/i);
-    // a throttle is transient — it must NOT trigger the counter self-heal (that's the genuine-cap path).
+    // a throttle must never trigger a whole-account counter re-read (BUG-231).
     expect(reconcileMock).not.toHaveBeenCalled();
   });
 
-  it("CRYP-109: a genuine reason:'limit' add still fires the upgrade/reconcile path (regression guard)", async () => {
+  it("BUG-231: a genuine reason:'limit' add shows the upgrade hint without re-reading the account (CRYP-109 regression guard)", async () => {
     loginAs();
     addCoin.mockResolvedValueOnce({ success: false, code: "permission-denied", reason: "limit" });
     render(<CryptoIdea />);
     await screen.findByText(/My Assets/i);
     await addBitcoinViaSearch();
-    // the cap path self-heals the counters, then surfaces the upgrade hint.
-    await waitFor(() => expect(reconcileMock).toHaveBeenCalled());
+    // a genuine cap surfaces the upgrade hint straight away — the counters are exact, so there is
+    // no whole-account re-read (and no "we re-synced your account" retry message).
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/limit|upgrade/i);
+    expect(alert.textContent).not.toMatch(/re-synced/i);
+    expect(reconcileMock).not.toHaveBeenCalled();
   });
 });

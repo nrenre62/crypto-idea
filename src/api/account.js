@@ -31,14 +31,6 @@ export async function signOutEverywhere() {
   return res.data;
 }
 
-// DI-3: recompute the caller's own aggregate counters from real docs (self-heal a
-// drifted portfolioCount/coinCount/txCount that would otherwise fire a false "limit").
-// Acts only on the caller's uid. Returns { success, fixed }.
-export async function reconcileMyCounters() {
-  const res = await httpsCallable(functions, "reconcileMyCounters")();
-  return res.data;
-}
-
 // DI-4/G23: clear the server-side pending-downgrade `subscription` marker after the user
 // resolves a lapsed Premium→Pro re-checkout ("Continue with Starter" / approved Pro), so
 // the prompt doesn't recur on every load. Owner-immutable field — this is the server path.

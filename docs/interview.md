@@ -117,7 +117,7 @@ wins in a conflict) is **bold**.
 
 ### User settings / account (profile, security, GDPR)
 - Docs: **[`USER-SETTINGS.md`](product/USER-SETTINGS.md)** · [`USER-CREATION.md`](product/USER-CREATION.md)
-- Code: `src/components/Account.jsx` · `src/hooks/useAuthSession.js` · `src/CryptoIdea.jsx` (handlers) · `firestore.rules` (users-doc shape + owner blocklist) · `functions/index.js` (self-service callables: `deleteMyAccount` / `restoreMyAccount` / `exportMyData` / `signOutEverywhere` / `reconcileMyCounters`)
+- Code: `src/components/Account.jsx` · `src/hooks/useAuthSession.js` · `src/CryptoIdea.jsx` (handlers) · `firestore.rules` (users-doc shape + owner blocklist) · `functions/index.js` (self-service callables: `deleteMyAccount` / `restoreMyAccount` / `exportMyData` / `signOutEverywhere`)
 
 ### Admin panel
 - Docs: **[`BACKEND-ADMIN-DECISIONS.md`](decisions/BACKEND-ADMIN-DECISIONS.md)**

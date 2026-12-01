@@ -156,8 +156,8 @@ Back to the hub: [TESTING.md](TESTING.md)
 | BUG-141 | 2026-11-22 | No "amount in USD" option when recording a buy | ❌ Not resolved |
 | BUG-229 | 2026-12-01 | Flaky decline-count walkthrough test | ✅ Resolved |
 | BUG-230 | — | Owner docs have no closed field list (padding to 1 MiB) | ❌ Not resolved |
-| BUG-231 | — | reconcileMyCounters can re-read a whole account 500×/day | ❌ Not resolved |
-| BUG-232 | — | Deleting a coin or portfolio can orphan its transactions | ❌ Not resolved |
+| BUG-231 | — | reconcileMyCounters can re-read a whole account 500×/day | ✅ Resolved |
+| BUG-232 | — | Deleting a coin or portfolio can orphan its transactions | ✅ Resolved |
 | BUG-233 | — | App open reads the active portfolio's transactions twice | ❌ Not resolved |
 | BUG-234 | — | rateLimits docs are never cleaned up | ❌ Not resolved |
 | BUG-235 | — | Search stores and shows the built-in mock price | ❌ Not resolved |
@@ -1165,13 +1165,14 @@ Back to the hub: [TESTING.md](TESTING.md)
 - **Description:** Reproduced by the `BUG-230` rules tests ([pruning.md](pruning.md)). Fix: closed field lists + tight size caps. Severity: High.
 
 ## BUG-231 · reconcileMyCounters can re-read a whole account 500×/day
-- **Status:** ❌ Not resolved
+- **Status:** ✅ Resolved
 - **The bug:** The self-service counter repair reads the caller's entire tree on every call.
 - **What happened:** Budget is 500 calls/day; at PRO limits one call reads ~75k docs, so one account can drive ~37M reads/day.
 - **Description:** Counters only drift because client deletes cannot decrement them; server-owned deletes (BUG-232) remove the drift. Severity: High.
+- **Fix:** removed outright (`prune-03`): the callable, its client wrapper, the after-delete and on-`limit` calls, and its `openapi.json` entry. A `'limit'` denial now shows the upgrade hint directly. `ensureDefaultPortfolio` now ignores a portfolio mid-delete, so recording a plan during a delete can't over-count. Proven by the `BUG-231` integration tests (the callable 404s; a plan recorded mid-delete counts only live portfolios) and unit tests (no export; a limit denial never re-reads).
 
 ## BUG-232 · Deleting a coin or portfolio can orphan its transactions
-- **Status:** ❌ Not resolved
+- **Status:** ✅ Resolved
 - **The bug:** Rules let an owner delete a coin (or portfolio) doc without its subcollections.
 - **What happened:** The left-behind transactions are uncounted; re-adding the same coin id resurrects them while `txCount` reads 0, so the per-coin cap no longer bounds stored data.
 - **Description:** Reproduced by the `BUG-232` rules tests. Fix: server-owned deletes that remove the whole subtree and keep counters exact. Severity: High.
