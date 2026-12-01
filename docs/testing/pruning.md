@@ -42,7 +42,7 @@ count, admin accounts do not).
 |---|---|---|---|---|---|
 | Old Free 3/30/300 | 27k | 50 MB | 49 GB | ~$500 | ~$3–6 |
 | Old Pro 6/100/1000 | 600k | 1 GB | 1 TB | ~$5,600 | ~$3–6 |
-| **PRO 5/50/300** | **75k** | **139 MB** | **136 GB** | **~$840 → ~$440** after BUG-044 | **~$3–6** |
+| **PRO 5/50/300** | **75k** | **139 MB** | **136 GB** | **~$840 → ~$440** after BUG-233 | **~$3–6** |
 
 Worst case = every account full, app opened 3×/day. Realistic = ~15 coins × 5 transactions,
 2 opens/day. Firestore Standard: reads $0.03, writes $0.09 per 100k (single region; multi-region
@@ -58,13 +58,13 @@ Merged in this order; each PR is based on the previous one. Every branch is `cla
 
 | PR | Change | Proven by |
 |---|---|---|
-| `prune-00-test-plan` | this file + BUG-041…046 | — |
-| `prune-01-closed-doc-shapes` | closed field lists + tight size caps on portfolio / coin / transaction / user / learn docs | BUG-041 rules tests |
-| `prune-02-server-owned-deletes` | coin / portfolio / transaction deletes become one server callable that removes the whole subtree and keeps counters exact; admin delete + trash purge verified to leave nothing behind | BUG-043 rules + integration tests |
-| `prune-03-reconcile-hard-cap` | `reconcileMyCounters` hard cap (or removal — see questions) | BUG-042 integration test |
-| `prune-04-single-app-open-read` | app open loads meta only; `watchCoins` is the single transaction read | BUG-044 unit test |
-| `prune-05-ratelimits-cleanup` | `rateLimits` stops growing | BUG-045 test |
-| `prune-06-search-no-mock-price` | Search never shows or stores a mock price | BUG-046 unit test |
+| `prune-00-test-plan` | this file + BUG-230…235 | — |
+| `prune-01-closed-doc-shapes` | closed field lists + tight size caps on portfolio / coin / transaction / user / learn docs | BUG-230 rules tests |
+| `prune-02-server-owned-deletes` | coin / portfolio / transaction deletes become one server callable that removes the whole subtree and keeps counters exact; admin delete + trash purge verified to leave nothing behind | BUG-232 rules + integration tests |
+| `prune-03-reconcile-hard-cap` | `reconcileMyCounters` hard cap (or removal — see questions) | BUG-231 integration test |
+| `prune-04-single-app-open-read` | app open loads meta only; `watchCoins` is the single transaction read | BUG-233 unit test |
+| `prune-05-ratelimits-cleanup` | `rateLimits` stops growing | BUG-234 test |
+| `prune-06-search-no-mock-price` | Search never shows or stores a mock price | BUG-235 unit test |
 
 **Pruning**
 
@@ -91,15 +91,15 @@ Each lands as the first commit of its fix PR.
 
 | Test | Tier | Result now |
 |---|---|---|
-| BUG-041: owner cannot add an unknown field to a portfolio doc | rules | ❌ fails (allowed today) |
-| BUG-041: … to a coin doc | rules | ❌ fails |
-| BUG-041: … to a transaction doc | rules | ❌ fails |
-| BUG-041: a legitimate rename / amount edit still succeeds | rules | ✅ passes (guards the fix) |
-| BUG-043: owner cannot delete a coin doc directly | rules | ❌ fails (allowed today) |
-| BUG-043: owner cannot delete a portfolio doc directly | rules | ❌ fails |
-| BUG-044: app open never calls `getCoins` | unit | ❌ fails (called once) |
-| BUG-046: Search never shows or stores the mock price | unit | ❌ fails (mock price rendered) |
+| BUG-230: owner cannot add an unknown field to a portfolio doc | rules | ❌ fails (allowed today) |
+| BUG-230: … to a coin doc | rules | ❌ fails |
+| BUG-230: … to a transaction doc | rules | ❌ fails |
+| BUG-230: a legitimate rename / amount edit still succeeds | rules | ✅ passes (guards the fix) |
+| BUG-232: owner cannot delete a coin doc directly | rules | ❌ fails (allowed today) |
+| BUG-232: owner cannot delete a portfolio doc directly | rules | ❌ fails |
+| BUG-233: app open never calls `getCoins` | unit | ❌ fails (called once) |
+| BUG-235: Search never shows or stores the mock price | unit | ❌ fails (mock price rendered) |
 
-Still to write once the open questions are answered: BUG-042 (reconcile cap), BUG-043
-integration (server delete removes coin + all transactions + fixes the counter), BUG-045
+Still to write once the open questions are answered: BUG-231 (reconcile cap), BUG-232
+integration (server delete removes coin + all transactions + fixes the counter), BUG-234
 (rateLimits), the PRO-limit tests for `prune-07`, and the 1,000-cap tests for `prune-16`.

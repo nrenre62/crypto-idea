@@ -83,9 +83,35 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
 
 `.github/workflows/ci.yml` runs on every PR to `master` and reports three independent checks:
 
-- **`build + unit tests`** — `npm run build` (vite + SW stamp + no-names dist guard) + `npm run test:unit`
+- **`build + unit tests`** — `npm run build` (vite + SW stamp + no-names dist guard + first-load bundle budget,
+  `scripts/bundle-budget.json`) + `npm run test:unit`
 - **`rules tests (firestore emulator)`** — `npm run test:rules` (the `firestore.rules` security boundary)
 - **`integration tests (auth+firestore+functions emulators)`** — `npm run test:integration` (real callable bodies)
+
+`.github/workflows/security.yml` adds the security checks (push, PR, and a weekly schedule):
+
+- **`secret scan (gitleaks)`** — the whole git history; the CI backstop for the local `.githooks/pre-commit`
+- **CodeQL** is the repo's GitHub **default setup** (Settings → Code security), not a workflow file: checks
+  `Analyze (javascript-typescript)` + `Analyze (actions)`; findings land in the Security tab
+- **`dependency review`** — PRs only: fails when a PR adds a dependency with a high/critical advisory or a
+  GPL/AGPL/SSPL licence (incompatible with shipping this MIT app)
+- **`npm audit (app + functions)`** — the installed tree: fails on a high advisory in production deps or a
+  critical one anywhere. The root `package.json` `overrides` pins `@grpc/grpc-js` to a patched `^1.14.7`
+  (`@firebase/firestore` pins a vulnerable 1.9.x; it's the Node-only transport, never in the browser bundle,
+  and the rules + integration tiers run green on 1.14). Drop the override once `firebase` ships the fix.
+
+`.github/workflows/lint.yml` adds fast hygiene checks (no `npm install`):
+
+- **`workflow lint (actionlint)`** — the workflow files themselves (+ shellcheck on every `run:` block)
+- **`OpenAPI lint (openapi.json)`** — Redocly's `recommended` rules (`redocly.yaml`): the contract stays a valid
+  OAS 3.0.3 document (e.g. 3.0 needs `exclusiveMinimum: true` + `minimum`, not the 3.1 numeric form)
+- **`docs links (lychee, offline)`** — every tracked `*.md`: relative file links and `#heading` anchors must
+  resolve. Renaming a heading breaks its anchors — fix the links in the same PR. External URLs aren't checked
+- **`PR title (Conventional Commit)`** — PRs only; enforces §2, since squash-merge makes the title the
+  commit on `master` (types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert)
+
+Every workflow runs with a **read-only `GITHUB_TOKEN`** (`permissions: contents: read`, and
+`persist-credentials: false` on checkout); a job that needs more asks for it at job level only.
 
 **Never merge with a red or pending Checks tab.** A red CI is a real failure — fix it and push,
 don't merge around it.
