@@ -107,15 +107,17 @@ describe("addEntry handler throttle toast (CRYP-111)", () => {
     expect(reconcileMock).not.toHaveBeenCalled();
   });
 
-  it("CRYP-111: a genuine reason:'limit' add still fires the upgrade/reconcile path (regression guard)", async () => {
+  it("BUG-231: a genuine reason:'limit' add shows the upgrade hint without re-reading the account (CRYP-111 regression guard)", async () => {
     loginAs();
     addTransaction.mockResolvedValueOnce({ success: false, code: "permission-denied", reason: "limit" });
     render(<CryptoIdea />);
     await screen.findByText(/My Assets/i);
     await addBuyViaDetail();
-    // the cap path self-heals the counters, then surfaces the upgrade hint.
-    await waitFor(() => expect(reconcileMock).toHaveBeenCalled());
+    // a genuine cap surfaces the upgrade hint straight away — the counters are exact, so there is
+    // no whole-account re-read (and no "we re-synced your account" retry message).
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/limit|upgrade/i);
+    expect(alert.textContent).not.toMatch(/re-synced/i);
+    expect(reconcileMock).not.toHaveBeenCalled();
   });
 });

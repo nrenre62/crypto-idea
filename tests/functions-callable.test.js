@@ -2137,3 +2137,12 @@ test("BUG-232: no add can land under a coin or portfolio that is being deleted",
   const ptx = await callAsSafe("addTransactionGuarded", await idTokenFor(ptEmail), addTxData("p1", "bitcoin"));
   assert.strictEqual(ptx.status, 400, "a tx under a deleting PORTFOLIO is refused: " + JSON.stringify(ptx.body));
 });
+
+// BUG-231: reconcileMyCounters re-read the caller's whole tree (≈75k docs at PRO limits) up to
+// 500×/day. Server-owned deletes (BUG-232) keep every counter exact, so it is removed outright.
+test("BUG-231: reconcileMyCounters is gone, so no account can trigger a whole-tree re-read", async () => {
+  const email = `rc_gone_${stamp}@example.com`;
+  await seedDeleteTree(email);
+  const r = await callAsSafe("reconcileMyCounters", await idTokenFor(email), {});
+  assert.strictEqual(r.status, 404, "the callable must not exist: " + JSON.stringify(r.body));
+});
