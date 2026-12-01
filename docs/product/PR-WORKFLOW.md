@@ -102,7 +102,7 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
 
 `.github/workflows/lint.yml` adds fast hygiene checks (no `npm install`):
 
-- **`workflow lint (actionlint)`** — the workflow files themselves (+ shellcheck on every `run:` block)
+- **`workflow lint (actionlint)`** — the workflow files themselves (+ a pinned, checksum-verified shellcheck on every `run:` block — installed by the job, because actionlint silently skips shellcheck when it isn't on the runner)
 - **`OpenAPI lint (openapi.json)`** — Redocly's `recommended` rules (`redocly.yaml`): the contract stays a valid
   OAS 3.0.3 document (e.g. 3.0 needs `exclusiveMinimum: true` + `minimum`, not the 3.1 numeric form)
 - **`docs links (lychee, offline)`** — every tracked `*.md`: relative file links and `#heading` anchors must

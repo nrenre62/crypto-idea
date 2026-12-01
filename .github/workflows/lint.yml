@@ -1,7 +1,7 @@
 name: Lint
 
 # Fast, dependency-free hygiene checks (no npm install):
-# - workflow-lint = actionlint (+ shellcheck on every `run:` block) over .github/workflows —
+# - workflow-lint = actionlint (+ pinned shellcheck on every `run:` block) over .github/workflows —
 #                   catches typos, bad expressions and unsafe shell in the CI files themselves
 # - openapi-lint  = Redocly (pinned) validates openapi.json against OAS 3.0.3 (redocly.yaml)
 # - docs-links    = lychee (pinned) in OFFLINE mode over every tracked *.md: relative file links and
@@ -32,6 +32,8 @@ jobs:
     env:
       ACTIONLINT_VERSION: 1.7.12
       ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      SHELLCHECK_VERSION: 0.11.0
+      SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -45,9 +47,18 @@ jobs:
           tar xzf actionlint.tgz -C "$RUNNER_TEMP" actionlint
           rm actionlint.tgz
 
-      # shellcheck is preinstalled on ubuntu-latest; actionlint picks it up automatically.
-      - name: Lint workflows
-        run: '"$RUNNER_TEMP/actionlint" -color'
+      # actionlint SILENTLY skips shellcheck when it can't find it (exit 0, no warning), and the
+      # runner image doesn't promise to ship it — so install a pinned copy and prove it runs.
+      - name: Install shellcheck (pinned + checksum-verified)
+        run: |
+          curl -sSfL -o shellcheck.tar.xz "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
+          echo "${SHELLCHECK_SHA256}  shellcheck.tar.xz" | sha256sum -c -
+          tar xJf shellcheck.tar.xz -C "$RUNNER_TEMP" --strip-components=1 "shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
+          rm shellcheck.tar.xz
+          "$RUNNER_TEMP/shellcheck" --version | grep -qx "version: ${SHELLCHECK_VERSION}"
+
+      - name: Lint workflows (actionlint + shellcheck on every run block)
+        run: '"$RUNNER_TEMP/actionlint" -color -shellcheck="$RUNNER_TEMP/shellcheck"'
 
   openapi-lint:
     name: OpenAPI lint (openapi.json)
