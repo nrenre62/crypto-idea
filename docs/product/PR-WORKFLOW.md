@@ -94,6 +94,10 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
   `Analyze (javascript-typescript)` + `Analyze (actions)`; findings land in the Security tab
 - **`dependency review`** — PRs only: fails when a PR adds a dependency with a high/critical advisory or a
   GPL/AGPL/SSPL licence (incompatible with shipping this MIT app)
+- **`npm audit (app + functions)`** — the installed tree: fails on a high advisory in production deps or a
+  critical one anywhere. The root `package.json` `overrides` pins `@grpc/grpc-js` to a patched `^1.14.7`
+  (`@firebase/firestore` pins a vulnerable 1.9.x; it's the Node-only transport, never in the browser bundle,
+  and the rules + integration tiers run green on 1.14). Drop the override once `firebase` ships the fix.
 
 Every workflow runs with a **read-only `GITHUB_TOKEN`** (`permissions: contents: read`, and
 `persist-credentials: false` on checkout); a job that needs more asks for it at job level only.
