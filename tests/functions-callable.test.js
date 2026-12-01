@@ -1992,3 +1992,30 @@ test("CRYP-110: addTransactionGuarded gates on planChosen and acts on the caller
   assert.strictEqual(idor.status, 400, `a stray uid key must be rejected: ${JSON.stringify(idor.body)}`);
   assert.strictEqual(idor.body && idor.body.error && idor.body.error.status, "INVALID_ARGUMENT");
 });
+
+// ─── BUG-230 (pruning.md): very lean server-side caps, mirroring firestore.rules ───
+test("BUG-230: addCoinGuarded rejects a 501-char thesis and a 251-char finding, accepts 500 / 250", async () => {
+  const j = (over) => ({ thesis: "t", changeMyMind: "m", status: "intact", priceAtAdd: 1, createdAt: "2026-01-01T00:00:00.000Z", ...over });
+  const cases = [
+    [{ thesis: "x".repeat(501) }, 400],
+    [{ changeMyMind: "x".repeat(501) }, 400],
+    [{ funnel: { volume: "v".repeat(251) } }, 400],
+    [{ thesis: "x".repeat(500), changeMyMind: "y".repeat(500), funnel: { dilution: "d".repeat(250) } }, 200],
+  ];
+  for (const [i, [over, want]] of cases.entries()) {
+    const email = `bug041_coin_${i}_${stamp}@example.com`;
+    await seedAddCoinUser(email, { coinCount: 0 });
+    const r = await callAsSafe("addCoinGuarded", await idTokenFor(email), addCoinData("p1", "bitcoin", "btc", "Bitcoin", j(over)));
+    assert.strictEqual(r.status, want, `case ${i}: ${JSON.stringify(r.body)}`);
+  }
+});
+
+test("BUG-230: addTransactionGuarded only accepts a YYYY-MM-DD[THH:MM] date", async () => {
+  const cases = [["2026-01-01", 200], ["2026-01-01T09:30", 200], ["yesterday", 400], ["2026-01-01T09:30:00.000Z-pad", 400]];
+  for (const [i, [date, want]] of cases.entries()) {
+    const email = `bug041_tx_${i}_${stamp}@example.com`;
+    await seedAddTxUser(email, { txCount: 0 });
+    const r = await callAsSafe("addTransactionGuarded", await idTokenFor(email), addTxData("p1", "bitcoin", { date }));
+    assert.strictEqual(r.status, want, `date ${date}: ${JSON.stringify(r.body)}`);
+  }
+});

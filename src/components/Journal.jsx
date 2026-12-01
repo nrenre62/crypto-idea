@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useApp } from "../hooks/app-context.js";
 import { fmtP } from "../utils/format.js";
 import { FUNNEL_FIELDS, FUNNEL_BRIDGE } from "../data/journal-funnel.js";
-import { thesisError, isThesisIncomplete, THESIS_MAX } from "../utils/journal.js";
+import { thesisError, isThesisIncomplete, THESIS_MAX, FINDING_MAX } from "../utils/journal.js";
 import { CI, CharCount } from "./ui.jsx";
 import { CoinIcon } from "./CoinIcon.jsx";
 import { HeaderTags } from "./HeaderTags.jsx";
@@ -196,8 +196,8 @@ function JournalDetail({ coin, onReview, onSaveFunnel, onSaveThesis, onDelete, o
           <div className="journal-q" key={field.key}>
             <div className="q-label">{field.label}</div>
             <div className="q-sub">{field.sub}</div>
-            <textarea value={funnel[field.key]} maxLength={THESIS_MAX} onChange={(e) => setF(field.key, e.target.value)} placeholder={field.placeholder} />
-            <CharCount value={funnel[field.key] || ""} />
+            <textarea value={funnel[field.key]} maxLength={FINDING_MAX} onChange={(e) => setF(field.key, e.target.value)} placeholder={field.placeholder} />
+            <CharCount value={funnel[field.key] || ""} max={FINDING_MAX} />
           </div>
         ))}
         <button className="btn-ghost ov-btn-gap" onClick={saveFindings}>{saved ? "Findings saved ✓" : "Save findings"}</button>
@@ -275,8 +275,8 @@ function AddThesis({ coin, onSave, onClose }) {
           <div className="journal-q" key={field.key}>
             <div className="q-label">{field.label}</div>
             <div className="q-sub">{field.sub}</div>
-            <textarea value={funnel[field.key] || ""} maxLength={THESIS_MAX} onChange={(e) => setF(field.key, e.target.value)} placeholder={field.placeholder} />
-            <CharCount value={funnel[field.key] || ""} />
+            <textarea value={funnel[field.key] || ""} maxLength={FINDING_MAX} onChange={(e) => setF(field.key, e.target.value)} placeholder={field.placeholder} />
+            <CharCount value={funnel[field.key] || ""} max={FINDING_MAX} />
           </div>
         ))}
         <button className="btn-primary ov-btn-gap" onClick={closeWithSave}>Save thesis</button>

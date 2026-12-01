@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cleanFunnel, thesisError, isThesisIncomplete } from "../../src/utils/journal.js";
+import { cleanFunnel, thesisError, isThesisIncomplete, THESIS_MAX, FINDING_MAX } from "../../src/utils/journal.js";
 
 // thesisError (§J3): both "Why you bought it" + "What would change your mind" are
 // required to save a thesis; the manual-research funnel stays optional.
@@ -63,5 +63,15 @@ describe("isThesisIncomplete (R24)", () => {
   });
   it("clears once both answers are filled", () => {
     expect(isThesisIncomplete({ thesis: "why", changeMyMind: "signal" })).toBe(false);
+  });
+});
+
+describe("very lean journal caps", () => {
+  it("BUG-230: the thesis questions cap at 500 and each optional finding at 250", () => {
+    expect(THESIS_MAX).toBe(500);
+    expect(FINDING_MAX).toBe(250);
+  });
+  it("BUG-230: cleanFunnel trims a finding to 250 chars", () => {
+    expect(cleanFunnel({ dilution: "d".repeat(400) }).dilution).toHaveLength(250);
   });
 });
