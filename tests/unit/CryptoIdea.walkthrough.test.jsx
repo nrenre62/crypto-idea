@@ -712,6 +712,41 @@ describe("User walkthrough — all functions", () => {
       setSpy.mockRestore();
     });
 
+    // BUG-229: the decline-count test (6, below) was flaky (~1 in 8 cold runs; red once in CI).
+    //    It began counting profile writes as soon as the "Premium period has ended" banner was
+    //    found — but useAuthSession's auto-save is a PASSIVE effect that React may flush AFTER
+    //    that commit, so the START-UP profile write sometimes landed inside the count window
+    //    (2 writes instead of 1). findByText usually wins that race; this test forces the
+    //    worst case on purpose: it starts counting in the microtask right after the banner is
+    //    committed (a MutationObserver), before any passive effect can run.
+    const bannerCommitted = () => new Promise((resolve) => {
+      const hit = () => /Your Premium period has ended/i.test(document.body.textContent || "");
+      if (hit()) return resolve();
+      const mo = new MutationObserver(() => { if (hit()) { mo.disconnect(); resolve(); } });
+      mo.observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    // The fix: count only from AFTER the start-up save has actually landed (spy installed
+    // before render, so that write is observed, never assumed).
+    const startupProfileSaved = (setSpy) => waitFor(() =>
+      expect(setSpy.mock.calls.some((c) => c[0] === "ci-profile-u1")).toBe(true));
+    it("BUG-229: declining the Pro re-checkout counts only its own profile write, even when the start-up save flushes late", async () => {
+      loginPremium(premiumSub({ endDate: "2026-06-01", cancelled: true, downgradeTo: "pro" }));
+      fetchSiteConfig.mockResolvedValueOnce({ maintenance: false, signupsEnabled: true, paidPlansEnabled: true, plans: null, announcement: null, features: { marketData: true, checkout: true, aiResearch: false } });
+      getPortfolios.mockResolvedValue({ success: true, portfolios: [{ id: "p1", name: "Main" }] });
+      const setSpy = vi.spyOn(db, "set");
+      render(<CryptoIdea />);
+      await bannerCommitted();           // worst case: the banner is up, the auto-save may not be
+      await startupProfileSaved(setSpy);  // wait for the start-up write instead of assuming it
+      setSpy.mockClear();
+      fireEvent.click(screen.getByText("Continue with Starter"));
+      await waitFor(() => expect(resolveMock).toHaveBeenCalled());
+      await waitFor(() => expect(screen.queryByText(/Your Premium period has ended/i)).toBeNull());
+      const writes = setSpy.mock.calls.filter((c) => c[0] === "ci-profile-u1").map((c) => c[1]);
+      setSpy.mockRestore();
+      expect(writes.length).toBe(1);
+      expect(writes[0].subscription).toBeNull();
+    });
+
     // 6) declineProRecheckout "finishes the job": still calls the server resolve, still clears
     //    state, but no longer writes the profile cache itself (one profile write → the effect
     //    only; today it also saveProfiles → two writes → RED).
@@ -721,9 +756,10 @@ describe("User walkthrough — all functions", () => {
       // exercises the LEGACY paid re-checkout/decline, so turn paid mode explicitly ON.
       fetchSiteConfig.mockResolvedValueOnce({ maintenance: false, signupsEnabled: true, paidPlansEnabled: true, plans: null, announcement: null, features: { marketData: true, checkout: true, aiResearch: false } });
       getPortfolios.mockResolvedValue({ success: true, portfolios: [{ id: "p1", name: "Main" }] });
+      const setSpy = vi.spyOn(db, "set");   // before render, so the start-up save is observed
       render(<CryptoIdea />);
       expect(await screen.findByText(/Your Premium period has ended/i)).toBeInTheDocument();
-      const setSpy = vi.spyOn(db, "set");
+      await startupProfileSaved(setSpy);    // BUG-229: never count the start-up save
       setSpy.mockClear();
       fireEvent.click(screen.getByText("Continue with Starter"));
       await waitFor(() => expect(resolveMock).toHaveBeenCalled());
