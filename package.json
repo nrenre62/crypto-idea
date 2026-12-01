@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/stamp-sw.js && node scripts/check-dist-names.js",
+    "build": "vite build && node scripts/stamp-sw.js && node scripts/check-dist-names.js && node scripts/check-bundle-size.js",
     "preview": "vite preview",
     "deploy": "node scripts/check-env.js && npm run build && firebase deploy --project prod",
     "icons": "node scripts/generate-icons.js",

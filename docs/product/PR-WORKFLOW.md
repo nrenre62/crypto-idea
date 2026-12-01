@@ -83,7 +83,8 @@ backed by the read-only reviewer agents (`secure-by-design` / `design-consistenc
 
 `.github/workflows/ci.yml` runs on every PR to `master` and reports three independent checks:
 
-- **`build + unit tests`** — `npm run build` (vite + SW stamp + no-names dist guard) + `npm run test:unit`
+- **`build + unit tests`** — `npm run build` (vite + SW stamp + no-names dist guard + first-load bundle budget,
+  `scripts/bundle-budget.json`) + `npm run test:unit`
 - **`rules tests (firestore emulator)`** — `npm run test:rules` (the `firestore.rules` security boundary)
 - **`integration tests (auth+firestore+functions emulators)`** — `npm run test:integration` (real callable bodies)
 
