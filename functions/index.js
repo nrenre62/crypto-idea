@@ -1297,6 +1297,10 @@ exports.lookupUser = functions.https.onCall(async (data, context) => {
     tierBeforeFailure: d.tierBeforeFailure || "",
     premiumLimits: d.premiumLimits || {},
     emailVerified: !!rec.emailVerified,
+    // VIEW-AS-OUT: basic account info only — the Auth record's own timestamps (never anything
+    // from inside the user's portfolios; portfolioCount/coinCount above are counts, not contents).
+    joined: (rec.metadata && rec.metadata.creationTime) ? new Date(rec.metadata.creationTime).toISOString() : null,
+    lastSignIn: (rec.metadata && rec.metadata.lastSignInTime) ? new Date(rec.metadata.lastSignInTime).toISOString() : null,
     billingCycle: d.billingCycle || "",
     // ADMIN-1 (billing-ops visibility): the PayPal subscription id + a status
     // DERIVED from already-persisted fields (no new storage), plus the period-end
@@ -1532,93 +1536,6 @@ exports.adminSignOutUser = functions.https.onCall(async (data, context) => {
   await auth.revokeRefreshTokens(uid);
   await writeAudit(context, "adminSignOutUser", { targetUid: uid });
   return { success: true, uid };
-});
-
-/* ═══ ADMIN-5: read-only "view as" (impersonation, support) ═══════════════════
- * The founder's choice was READ-ONLY view-as, NOT a token-based session: this
- * assembles a snapshot of the target's data server-side and returns it for display.
- * It NEVER mints a custom token and NEVER acts on the user's behalf — so there is no
- * "act as them" surface, no way to trigger a payment/mutation, and no lockout risk.
- *
- * OWNER-ONLY on purpose: it reads another person's PRIVATE data (including their
- * journal theses, which are private-by-default), so it sits at the highest gate. A
- * REASON is required and stored in the audit entry — the accountability control the
- * founder chose over time-boxing (there is no session to expire on a read).
- *
- * Bounded reads: a rare owner action must never fan out into tens of thousands of
- * reads on a whale portfolio, so portfolios/coins/transactions are each capped and
- * the response says when it truncated (an honest "first N", never a silent cut).
- */
-const VIEW_MAX_PORTFOLIOS = 20;
-const VIEW_MAX_COINS = 150;        // total across all portfolios
-const VIEW_MAX_TX_PER_COIN = 50;
-exports.viewUserAsAdmin = functions.https.onCall(async (data, context) => {
-  await assertOwner(context);
-  assertNoUnknownKeys(data, ["uid", "reason"]);
-  const uid = String((data && data.uid) || "").trim();
-  const reason = String((data && data.reason) || "").trim().slice(0, 300);
-  if (!uid) throw new functions.https.HttpsError("invalid-argument", "uid is required.");
-  // A reason is REQUIRED — this is a read of someone's private data; the audit trail
-  // is the control. Refusing without one is deliberate, not a validation nicety.
-  if (!reason) throw new functions.https.HttpsError("invalid-argument", "A reason is required to view a user's data.");
-
-  let rec = null;
-  try { rec = await auth.getUser(uid); } catch (e) { /* the auth record may be gone (trashed) */ }
-  const uref = db.collection("users").doc(uid);
-  const usnap = await uref.get();
-  if (!usnap.exists && !rec) throw new functions.https.HttpsError("not-found", "No such user.");
-  const d = usnap.exists ? usnap.data() : {};
-
-  const portfolios = [];
-  let coinsSeen = 0;
-  const psnap = await uref.collection("portfolios").limit(VIEW_MAX_PORTFOLIOS).get();
-  const portTruncated = psnap.size >= VIEW_MAX_PORTFOLIOS;
-  for (const pdoc of psnap.docs) {
-    const p = pdoc.data();
-    const coins = [];
-    if (coinsSeen < VIEW_MAX_COINS) {
-      const csnap = await pdoc.ref.collection("coins").limit(VIEW_MAX_COINS - coinsSeen).get();
-      for (const cdoc of csnap.docs) {
-        coinsSeen++;
-        const c = cdoc.data();
-        const txSnap = await cdoc.ref.collection("transactions").limit(VIEW_MAX_TX_PER_COIN).get();
-        coins.push({
-          id: cdoc.id, symbol: c.symbol || "", name: c.name || "", txCount: c.txCount || 0,
-          // The journal thesis is the point of support for a conviction tool — the
-          // founder chose to include it (fully audited above/below).
-          journal: c.journal || null,
-          txTruncated: txSnap.size >= VIEW_MAX_TX_PER_COIN,
-          transactions: txSnap.docs.map((t) => { const x = t.data(); return { type: x.type, amount: x.amount, priceAtBuy: x.priceAtBuy, date: x.date }; }),
-        });
-      }
-    }
-    portfolios.push({ id: pdoc.id, name: p.name || "", coinCount: p.coinCount || 0, coins });
-  }
-
-  // Learn = COUNTS only (xp/streak/completed), never the lesson list — minimal.
-  let learn = null;
-  try {
-    const lsnap = await uref.collection("learn").doc("progress").get();
-    if (lsnap.exists) { const l = lsnap.data(); learn = { xp: l.xp || 0, streak: l.streak || 0, completedLessons: ((l.completedLessons || []).length) || 0, lastActivity: l.lastActivity || "" }; }
-  } catch (e) { /* ignore */ }
-
-  await writeAudit(context, "viewUserAsAdmin", { targetUid: uid, targetEmail: (rec && rec.email) || d.email || "", details: "reason: " + reason });
-
-  return {
-    uid,
-    email: (rec && rec.email) || d.email || "",
-    name: d.name || (rec && rec.displayName) || "",
-    tier: d.tier || "free",
-    disabled: !!(rec && rec.disabled),
-    role: guards.roleOf((rec && rec.customClaims) || null),
-    deleted: !!d.deleted,
-    billingStatus: billing.billingStatusOf(d),
-    paypalSubscriptionId: d.paypalSubscriptionId || "",
-    billingCycle: d.billingCycle || "",
-    portfolios,
-    learn,
-    truncated: { portfolios: portTruncated, coins: coinsSeen >= VIEW_MAX_COINS },
-  };
 });
 
 /* ═══ ADMIN-5: private admin notes (per-user) ═════════════════════════════════

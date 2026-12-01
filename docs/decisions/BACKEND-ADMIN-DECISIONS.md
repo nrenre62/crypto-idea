@@ -48,7 +48,7 @@ Every callable re-verifies the claim server-side through one of the gates in `fu
 
 - `assertAdmin` (any admin, read-only): `getStats`, `lookupUser`, `listUsers`, `listAudit`, `listWebhookEvents`, `listDailyStats`, `getSystemStatus`, `findDuplicateEmails`.
 - `assertManager` (manager or owner, day-to-day writes): `setUserTier`, `setPremiumLimits`, `suspendUser`, `restoreUser`, `adminTrashUser`, `adminSignOutUser`, `saveUserNote`.
-- `assertOwner` (owner only): `deleteUser`, `viewUserAsAdmin`, `listAdmins`, `captureStatsSnapshot`.
+- `assertOwner` (owner only): `deleteUser`, `listAdmins`, `captureStatsSnapshot`. (`viewUserAsAdmin` was removed — VIEW-AS-OUT.)
 - `assertFreshOwner` (owner plus a password re-auth within ~600s, toggled by the server flag `config/app.flags.stepUpReauth`): `setManagerRole`.
 
 The admin gate helpers are `async` because `requireMfa` (behind `config/app.flags.requireAdminMfa`, default off) reads the token — every call site must `await`, and a unit test fails the build on any un-awaited gate.

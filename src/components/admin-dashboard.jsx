@@ -57,7 +57,7 @@ export const ACTION_LABELS = { setUserTier: "Changed tier", setPremiumLimits: "S
   // ADMIN-4 growth metrics
   captureStatsSnapshot: "Captured a stats snapshot",
   // ADMIN-5 team-scale & support
-  viewUserAsAdmin: "Viewed a user's data", saveUserNote: "Edited a private note",
+  saveUserNote: "Edited a private note",
   // ADMIN-6 Settings password (the password itself is NEVER audited — only the event)
   setSettingsPassword: "Set the Settings password", settingsUnlock: "Unlocked Settings", settingsUnlockFailed: "Failed Settings-password unlock",
   // ADMIN-6 PR2: emailed Settings-password reset (request a link + complete it via token)
@@ -824,6 +824,17 @@ export default function AdminDashboard({ email, onSignOut } = {}) {
                   {[[found.portfolioCount,"Portfolios"],[found.coinCount,"Coins"]].map(([v,l]) => (
                     <div key={l} className="adm-mini"><div className="n">{v}</div><div className="l">{l}</div></div>
                   ))}
+                </div>
+
+                {/* VIEW-AS-OUT: basic account info — the Auth record's own facts, never the
+                    contents of the user's portfolios (only the counts above). */}
+                <div className="adm-billing">
+                  <span className="adm-label" style={{ marginBottom:0 }}>Account</span>
+                  <div className="adm-billing-body">
+                    <div className="adm-bl-row"><span className="k">Email verified</span><span className="v">{found.emailVerified ? "Yes" : "No"}</span></div>
+                    <div className="adm-bl-row"><span className="k">Joined</span><span className="v">{found.joined ? new Date(found.joined).toLocaleDateString() : "—"}</span></div>
+                    <div className="adm-bl-row"><span className="k">Last sign-in</span><span className="v">{found.lastSignIn ? new Date(found.lastSignIn).toLocaleString() : "Never"}</span></div>
+                  </div>
                 </div>
 
                 {/* ADMIN-1: Billing — read-only PayPal subscription status + id, derived

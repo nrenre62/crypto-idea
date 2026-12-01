@@ -2485,59 +2485,6 @@
         ]
       }
     },
-    "/viewUserAsAdmin": {
-      "post": {
-        "operationId": "viewUserAsAdmin",
-        "summary": "Read-only 'view as' snapshot of a user (owner)",
-        "description": "Callable, owner only. Read-only, bounded snapshot of a user's data for support. A `reason` is required and audited. Never acts as the user.",
-        "tags": [
-          "Admin"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["data"],
-                "properties": {
-                  "data": {
-                    "type": "object",
-                    "required": ["uid", "reason"],
-                    "properties": {
-                      "uid": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_-]*$" },
-                      "reason": { "type": "string", "maxLength": 300, "pattern": "^[^\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]*$", "description": "Why the data is being viewed — logged in the audit trail." }
-                    },
-                    "additionalProperties": false
-                  }
-                },
-                "additionalProperties": false
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The read-only user snapshot.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": { "result": { "$ref": "#/components/schemas/UserSnapshot" } },
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "400": { "description": "invalid-argument — uid and a reason are both required.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallableError" } } } },
-          "401": { "description": "Unauthenticated — missing, invalid, or expired ID token.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallableError" } } } },
-          "403": { "description": "permission-denied — owners only.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallableError" } } } },
-          "404": { "description": "not-found — no such user.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallableError" } } } },
-          "default": { "description": "Unexpected error — see the error body.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CallableError" } } } }
-        },
-        "security": [ { "FirebaseAuth": [] } ]
-      }
-    },
     "/getUserNote": {
       "post": {
         "operationId": "getUserNote",
@@ -4014,72 +3961,6 @@
         },
         "additionalProperties": false
       },
-      "UserSnapshot": {
-        "type": "object",
-        "description": "Read-only snapshot returned by viewUserAsAdmin. Capped at 20 portfolios, 150 coins and 50 transactions per coin; `truncated` flags say when more exists.",
-        "properties": {
-          "uid": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_-]*$" },
-          "email": { "type": "string", "maxLength": 254, "pattern": "^$|^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
-          "name": { "type": "string", "maxLength": 128, "pattern": "^[^\\u0000-\\u001F\\u007F]*$" },
-          "tier": { "$ref": "#/components/schemas/Tier" },
-          "disabled": { "type": "boolean" },
-          "deleted": { "type": "boolean" },
-          "role": { "type": "string", "maxLength": 16, "pattern": "^[a-z_]*$" },
-          "billingStatus": { "type": "string", "maxLength": 20, "pattern": "^[a-z_]*$" },
-          "paypalSubscriptionId": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_-]*$" },
-          "billingCycle": { "type": "string", "maxLength": 20, "pattern": "^[a-z_]*$" },
-          "portfolios": {
-            "type": "array",
-            "maxItems": 20,
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_-]*$" },
-                "name": { "type": "string", "maxLength": 128, "pattern": "^[^\\u0000-\\u001F\\u007F]*$" },
-                "coinCount": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
-                "coins": {
-                  "type": "array",
-                  "maxItems": 150,
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": { "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9_-]*$" },
-                      "symbol": { "type": "string", "maxLength": 32, "pattern": "^[^\\u0000-\\u001F\\u007F]*$" },
-                      "name": { "type": "string", "maxLength": 128, "pattern": "^[^\\u0000-\\u001F\\u007F]*$" },
-                      "txCount": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
-                      "journal": { "type": "object", "nullable": true, "additionalProperties": true },
-                      "txTruncated": { "type": "boolean" },
-                      "transactions": { "type": "array", "maxItems": 50, "items": { "type": "object", "additionalProperties": true } }
-                    },
-                    "additionalProperties": false
-                  }
-                }
-              },
-              "additionalProperties": false
-            }
-          },
-          "learn": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "xp": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
-              "streak": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
-              "completedLessons": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
-              "lastActivity": { "type": "string", "maxLength": 40, "pattern": "^[0-9A-Za-z:.\\-+ ]*$" }
-            },
-            "additionalProperties": false
-          },
-          "truncated": {
-            "type": "object",
-            "properties": {
-              "portfolios": { "type": "boolean" },
-              "coins": { "type": "boolean" }
-            },
-            "additionalProperties": false
-          }
-        },
-        "additionalProperties": false
-      },
       "SubscribeRequest": {
         "type": "object",
         "properties": {
@@ -5285,6 +5166,20 @@
               },
               "emailVerified": {
                 "type": "boolean"
+              },
+              "joined": {
+                "type": "string",
+                "format": "date-time",
+                "maxLength": 40,
+                "nullable": true,
+                "description": "VIEW-AS-OUT: the Auth account's creation time (ISO 8601)."
+              },
+              "lastSignIn": {
+                "type": "string",
+                "format": "date-time",
+                "maxLength": 40,
+                "nullable": true,
+                "description": "VIEW-AS-OUT: the Auth account's last sign-in time (ISO 8601); null if never signed in."
               },
               "billingCycle": {
                 "type": "string",

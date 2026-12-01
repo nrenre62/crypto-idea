@@ -33,7 +33,7 @@ For each callable/endpoint the diff added or changed in `functions/**`:
 - **Request shape:** the wrapper is `additionalProperties:false` and lists exactly
   the fields the handler reads (mirrors `guards.unknownKeys`).
 - **Response shape:** arrays carry a real `maxItems` matched to the code cap (e.g.
-  viewUserAsAdmin 20/150/50, listDailyStats 400), strings carry honest
+  listDailyStats 400), strings carry honest
   `maxLength`/`minimum`/`maximum`; free text uses the control-char-exclusion
   pattern, structured strings use real email/url/token/id/date patterns.
 - **Security scheme:** the 7 public `/api/*` are `security:[]` (unauthenticated by

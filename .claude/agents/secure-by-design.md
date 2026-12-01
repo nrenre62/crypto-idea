@@ -93,7 +93,7 @@ ask the questions; a "no" is a finding.
   touch is a BOLA/IDOR hole. The body id must be ignored.
 - **Owner vs manager vs any-admin is a real boundary.** Owner-only surface
   (Settings `getAdminConfig`/`saveConfig`, `setManagerRole`, permanent
-  `deleteUser`, `viewUserAsAdmin`, `captureStatsSnapshot`) must use
+  `deleteUser`, `captureStatsSnapshot`) must use
   `assertOwner`/`assertFreshOwner`. Account-mgmt is `assertManager`. Read surface
   is `assertAdmin`. A downgrade (owner op guarded by `assertManager`, or a
   mutating op guarded by the read gate) is a finding.
