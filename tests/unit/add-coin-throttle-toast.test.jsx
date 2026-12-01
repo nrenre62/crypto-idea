@@ -59,8 +59,8 @@ vi.mock("../../src/api/billing.js", () => ({
   createSubscription: vi.fn(), cancelSubscription: vi.fn(), scheduleProDowngrade: vi.fn(),
 }));
 
-// account.js keeps its real functions EXCEPT reconcileMyCounters, which becomes a spy so we can
-// assert the limit/upgrade path fires (limit) but the throttle path does NOT (rate-limited).
+// account.js keeps its real functions; a reconcileMyCounters spy is injected so the tests can
+// prove nothing calls a whole-account counter re-read any more (BUG-231 removed it).
 const { reconcileMock } = vi.hoisted(() => ({ reconcileMock: vi.fn() }));
 vi.mock("../../src/api/account.js", async (importOriginal) => {
   const actual = await importOriginal();

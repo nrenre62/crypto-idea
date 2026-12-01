@@ -89,7 +89,7 @@ ask the questions; a "no" is a finding.
   defeats it is HIGH.)
 - **Callables act on `context.auth.uid`, NEVER a `uid`/id from the request body.**
   A self-service callable (`deleteMyAccount`/`exportMyData`/`restoreMyAccount`/
-  `reconcileMyCounters`/…) that reads an id from `data` to pick *whose* data to
+  `deleteItemGuarded`/…) that reads an id from `data` to pick *whose* data to
   touch is a BOLA/IDOR hole. The body id must be ignored.
 - **Owner vs manager vs any-admin is a real boundary.** Owner-only surface
   (Settings `getAdminConfig`/`saveConfig`, `setManagerRole`, permanent

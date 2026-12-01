@@ -61,7 +61,7 @@ Merged in this order; each PR is based on the previous one. Every branch is `cla
 | `prune-00-test-plan` | this file + BUG-230…235 | — |
 | `prune-01-closed-doc-shapes` | closed field lists + tight size caps on portfolio / coin / transaction / user / learn docs | BUG-230 rules tests |
 | `prune-02-server-owned-deletes` | coin / portfolio / transaction deletes become one server callable that removes the whole subtree and keeps counters exact; admin delete + trash purge verified to leave nothing behind | BUG-232 rules + integration tests |
-| `prune-03-reconcile-hard-cap` | `reconcileMyCounters` hard cap (or removal — see questions) | BUG-231 integration test |
+| `prune-03-remove-reconcile` | `reconcileMyCounters` removed (founder: not needed after prune-02) | BUG-231 integration + unit tests |
 | `prune-04-single-app-open-read` | app open loads meta only; `watchCoins` is the single transaction read | BUG-233 unit test |
 | `prune-05-ratelimits-cleanup` | `rateLimits` stops growing | BUG-234 test |
 | `prune-06-search-no-mock-price` | Search never shows or stores a mock price | BUG-235 unit test |
@@ -100,6 +100,5 @@ Each lands as the first commit of its fix PR.
 | BUG-233: app open never calls `getCoins` | unit | ❌ fails (called once) |
 | BUG-235: Search never shows or stores the mock price | unit | ❌ fails (mock price rendered) |
 
-Still to write once the open questions are answered: BUG-231 (reconcile cap), BUG-232
-integration (server delete removes coin + all transactions + fixes the counter), BUG-234
+Still to write once the open questions are answered: BUG-234
 (rateLimits), the PRO-limit tests for `prune-07`, and the 1,000-cap tests for `prune-16`.

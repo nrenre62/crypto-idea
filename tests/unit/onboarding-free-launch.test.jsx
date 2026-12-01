@@ -67,7 +67,6 @@ vi.mock("../../src/api/account.js", () => ({
   deleteMyAccount: vi.fn(),
   restoreMyAccount: vi.fn(),
   signOutEverywhere: vi.fn(),
-  reconcileMyCounters: vi.fn(),
   resolveRecheckout: vi.fn(),
   reactivateSubscription: vi.fn(),
   chooseFreePlan: vi.fn().mockResolvedValue({ success: true, planChosen: true }),

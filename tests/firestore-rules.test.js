@@ -247,7 +247,7 @@ test("a user cannot promote their own tier, but an admin can", async () => {
 test("API-SECURITY (counter-forge): an owner cannot DECREMENT a tier counter (only keep it or +1)", async () => {
   // A standalone client decrement (no accompanying child delete) forged a lower count to slip
   // past the tier cap, then created again — unbounded. counterNoForge forbids ANY client
-  // decrease; the count is brought down only by the trusted reconcileMyCounters callable.
+  // decrease; the count is brought down only by the server-owned delete (deleteItemGuarded).
   await seed(async (db) => {
     await setDoc(doc(db, "users", "alice"), { name: "Alice", tier: "free", portfolioCount: 1, planChosen: true });
     await setDoc(doc(db, "users", "alice", "portfolios", "p1"), { name: "P1", coinCount: 5 });

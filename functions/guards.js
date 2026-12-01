@@ -24,7 +24,7 @@ function rateDocPath(uid, key, day) {
   return `rateLimits/${uid}__${key}__${day}`;
 }
 
-// Count-based daily budget (D5) — used by the createSubscription cooldown + reconcile budget.
+// Count-based daily budget (D5) — used by the createSubscription cooldown + the per-uid add/delete budgets.
 // Transactional read+increment so concurrent calls can't both pass at the limit.
 // A denied call consumes nothing. Returns the decision — the caller throws.
 async function consumeDailyBudget(db, { uid, key, limit, now = new Date() }) {

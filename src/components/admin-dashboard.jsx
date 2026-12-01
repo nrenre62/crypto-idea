@@ -50,7 +50,7 @@ export const ACTION_LABELS = { setUserTier: "Changed tier", setPremiumLimits: "S
   // PR-C3b-server: a cancelled Premium re-subscribes via a real future-start Premium subscription.
   resubscribePremium: "Scheduled Premium re-subscribe",
   // DI/R29 self-service repair + billing recovery
-  reconcileMyCounters: "User repaired their counters", resolveRecheckout: "User resolved a re-checkout",
+  resolveRecheckout: "User resolved a re-checkout",
   reactivateSubscription: "User reactivated subscription",
   // ONBOARD-GATE: the free plan-choice callable (records planChosen + creates the default portfolio)
   chooseFreePlan: "User chose the free plan",
