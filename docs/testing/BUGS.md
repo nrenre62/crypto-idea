@@ -154,6 +154,7 @@ Back to the hub: [TESTING.md](TESTING.md)
 | BUG-139 | 2026-11-22 | Privacy policy omits CoinGecko image CDN and Google Fonts | ❌ Not resolved |
 | BUG-140 | 2026-11-22 | "The Edge" guide gives allocation percentages and names a company | ❌ Not resolved |
 | BUG-141 | 2026-11-22 | No "amount in USD" option when recording a buy | ❌ Not resolved |
+| BUG-229 | 2026-12-01 | Flaky decline-count walkthrough test | ✅ Resolved |
 | BUG-230 | — | Owner docs have no closed field list (padding to 1 MiB) | ❌ Not resolved |
 | BUG-231 | — | reconcileMyCounters can re-read a whole account 500×/day | ❌ Not resolved |
 | BUG-232 | — | Deleting a coin or portfolio can orphan its transactions | ❌ Not resolved |
@@ -1149,6 +1150,13 @@ Back to the hub: [TESTING.md](TESTING.md)
 - **The bug:** Severity: Low. The user must compute the coin amount by hand (feature request).
 - **What happened:** A DCA beginner couldn't enter "$100 of BTC". Found by P04-10 in the 2026-11-22 persona soak test.
 - **Description:** Feature suggestion: an optional Spend (USD) field in `AddEntry.jsx`. Tier: unit.
+
+## BUG-229 · Flaky decline-count walkthrough test
+- **Date:** 2026-12-01
+- **Status:** ✅ Resolved
+- **The bug:** `declineProRecheckout clears via the server and no longer writes the profile cache itself` (`tests/unit/CryptoIdea.walkthrough.test.jsx`) fails intermittently with "expected 2 to be 1".
+- **What happened:** It went red once in CI (`build + unit tests` on the CI-06 PR, a change with no app code) and reproduced locally about 1 in 8 cold runs of that test alone.
+- **Description:** A test bug, not an app bug. The test starts counting `ci-profile-<uid>` writes as soon as the "Premium period has ended" banner is found, but `useAuthSession`'s profile auto-save is a passive effect that React may flush after that commit — so the start-up write sometimes lands inside the count window. The decline itself writes once. A worst-case test (`BUG-229: …`) starts counting the instant the banner commits and fails every time. Fixed in the test: the `db.set` spy is installed before render and both tests wait for the start-up profile write to be observed (`startupProfileSaved`) before counting, so only the decline's own write is counted — 12/12 cold runs green. Severity: Low (CI noise; it can turn an unrelated PR red).
 
 ## BUG-230 · Owner docs have no closed field list (padding to 1 MiB)
 - **Status:** ❌ Not resolved
