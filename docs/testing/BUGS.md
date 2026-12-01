@@ -52,6 +52,7 @@ Back to the hub: [TESTING.md](TESTING.md)
 | BUG-038 | 2026-11-21 | Daily Brief always shows ▲ even when down | ❌ Not resolved |
 | BUG-039 | 2026-07-18 | Un-suspend returned INTERNAL | ✅ Resolved |
 | BUG-040 | 2026-11-21 | Mock "upcoming" catalysts expired with the calendar | ✅ Resolved |
+| BUG-229 | 2026-12-01 | Flaky decline-count walkthrough test | ❌ Not resolved |
 
 ---
 
@@ -334,6 +335,13 @@ Back to the hub: [TESTING.md](TESTING.md)
 - **The bug:** The demo conviction data used fixed future dates for its "upcoming" catalysts.
 - **What happened:** CI failed in `tests/unit/CoinCard.test.jsx` ("a major coin shows four healthy pills + an upcoming catalyst"): "Protocol upgrade" (2026-09-01) had passed, so the catalyst auto-expiry correctly hid it.
 - **Description:** `src/features/research/data/mock-conviction.js` now builds the upcoming catalyst dates relative to today (`daysFromNow(60)` / `daysFromNow(90)`); the deliberately-stale unlock stays a fixed past date. Severity: Low (demo data only; it hid a real test case).
+
+## BUG-229 · Flaky decline-count walkthrough test
+- **Date:** 2026-12-01
+- **Status:** ❌ Not resolved
+- **The bug:** `declineProRecheckout clears via the server and no longer writes the profile cache itself` (`tests/unit/CryptoIdea.walkthrough.test.jsx`) fails intermittently with "expected 2 to be 1".
+- **What happened:** It went red once in CI (`build + unit tests` on the CI-06 PR, a change with no app code) and reproduced locally about 1 in 8 cold runs of that test alone.
+- **Description:** A test bug, not an app bug. The test starts counting `ci-profile-<uid>` writes as soon as the "Premium period has ended" banner is found, but `useAuthSession`'s profile auto-save is a passive effect that React may flush after that commit — so the start-up write sometimes lands inside the count window. The decline itself writes once. A worst-case test (`BUG-229: …`) starts counting the instant the banner commits and fails every time. Severity: Low (CI noise; it can turn an unrelated PR red).
 
 ---
 
