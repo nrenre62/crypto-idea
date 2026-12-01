@@ -1031,7 +1031,7 @@
     "/deleteItemGuarded": {
       "post": {
         "operationId": "deleteItemGuarded",
-        "summary": "Delete a transaction, a coin or a portfolio (BUG-043)",
+        "summary": "Delete a transaction, a coin or a portfolio (BUG-232)",
         "description": "Callable. The only way to delete a transaction, a coin or a portfolio (firestore.rules denies every client delete). {portfolioId} deletes the portfolio with every coin and transaction under it; {portfolioId, coinId} deletes the coin with all its transactions; {portfolioId, coinId, txId} deletes one transaction. The parent counter drops by exactly 1. The caller's last portfolio can't be deleted. 500 deletes/UTC day. Acts on context.auth.uid only. Returns { success }.",
         "tags": [
           "Account"

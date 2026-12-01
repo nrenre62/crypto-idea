@@ -2022,7 +2022,7 @@ exports.addCoinGuarded = functions.https.onCall(async (data, context) => {
   const coinRef = portRef.collection("coins").doc(coin.id);
   const newCount = await db.runTransaction(async (t) => {
     const portSnap = await t.get(portRef);
-    // BUG-043: a portfolio being deleted (tombstoned by deleteItemGuarded) counts as gone.
+    // BUG-232: a portfolio being deleted (tombstoned by deleteItemGuarded) counts as gone.
     if (!portSnap.exists || portSnap.data().deleting === true) throw new functions.https.HttpsError("failed-precondition", "That portfolio doesn't exist.", { reason: "missing-target" });
     const coinSnap = await t.get(coinRef);
     // DI-3: a re-add of a coin the server already has must NOT clobber the journal/addedAt or inflate
@@ -2138,7 +2138,7 @@ exports.addTransactionGuarded = functions.https.onCall(async (data, context) => 
   const txRef = coinRef.collection("transactions").doc();   // auto-id — can't collide (no already-exists)
   const newCount = await db.runTransaction(async (t) => {
     const [coinSnap, portSnap] = await Promise.all([t.get(coinRef), t.get(coinRef.parent.parent)]);
-    // BUG-043: a coin OR portfolio being deleted (tombstoned by deleteItemGuarded) counts as gone,
+    // BUG-232: a coin OR portfolio being deleted (tombstoned by deleteItemGuarded) counts as gone,
     // so no transaction can land under a subtree that recursiveDelete is removing.
     if (!coinSnap.exists || coinSnap.data().deleting === true ||
         !portSnap.exists || portSnap.data().deleting === true) throw new functions.https.HttpsError("failed-precondition", "That coin doesn't exist.", { reason: "missing-target" });
@@ -2153,7 +2153,7 @@ exports.addTransactionGuarded = functions.https.onCall(async (data, context) => 
   return { success: true, txId: txRef.id, txCount: newCount };
 });
 
-// ─── BUG-043: server-owned deletes ───
+// ─── BUG-232: server-owned deletes ───
 // The ONLY way to delete a transaction, a coin or a portfolio (firestore.rules denies every
 // client delete). One call removes the whole subtree — a coin with all its transactions, a
 // portfolio with all its coins + transactions — so nothing is ever orphaned, and decrements the

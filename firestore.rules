@@ -319,13 +319,13 @@ service cloud.firestore {
         // token, so an isAdmin() branch here would let them destroy or forge any
         // customer's data straight from devtools — no callable check, no audit entry.
         // Reads stay open to any admin (the panel needs them).
-        // BUG-043: a portfolio being deleted (server tombstone `deleting`) is frozen — nobody can
+        // BUG-232: a portfolio being deleted (server tombstone `deleting`) is frozen — nobody can
         // edit it or strip the tombstone (which would re-open a double counter decrement).
         allow update: if !('deleting' in resource.data) && (
                         (isOwner(userId) && isChosen(userId) && validPortfolioData() && counterNoForge('coinCount'))
                         || isAdminOwner());
 
-        allow delete: if false;   // BUG-043: server-owned (deleteItemGuarded removes the whole subtree, exact counters)
+        allow delete: if false;   // BUG-232: server-owned (deleteItemGuarded removes the whole subtree, exact counters)
 
         // ─── Coins ───
         match /coins/{coinId} {
@@ -338,11 +338,11 @@ service cloud.firestore {
           // Validate content (incl. the optional thesis journal) on update too, and let txCount
           // only stay or rise by 1 (never a client decrement; see counterNoForge) — so a coin's
           // journal can be written/reviewed but the counter can't be forged down past a limit.
-          // BUG-043: frozen while being deleted (see the portfolio rule above).
+          // BUG-232: frozen while being deleted (see the portfolio rule above).
           allow update: if !('deleting' in resource.data) && (
                           (isOwner(userId) && isChosen(userId) && validCoinData() && counterNoForge('txCount')) || isAdminOwner());
 
-          allow delete: if false;   // BUG-043: server-owned (deleteItemGuarded)
+          allow delete: if false;   // BUG-232: server-owned (deleteItemGuarded)
 
           // ─── Transactions ───
           match /transactions/{txId} {
@@ -354,7 +354,7 @@ service cloud.firestore {
 
             allow update: if (isOwner(userId) && isChosen(userId) && validTransactionData()) || isAdminOwner();
 
-            allow delete: if false;   // BUG-043: server-owned (deleteItemGuarded)
+            allow delete: if false;   // BUG-232: server-owned (deleteItemGuarded)
           }
         }
       }

@@ -102,7 +102,7 @@ const UNGATED_BY_DESIGN = new Set([
                             // addCoinGuarded: acts on context.auth.uid only (no body uid / no IDOR),
                             // cooldown + per-uid daily add budget + isChosen + re-derived tx cap
 
-  "deleteItemGuarded",  // BUG-043 — server-owned tx / coin / portfolio delete; acts on
+  "deleteItemGuarded",  // BUG-232 — server-owned tx / coin / portfolio delete; acts on
                         // context.auth.uid only (no body uid / no IDOR), per-uid daily budget
 
   "devSetMyTier",    // emulator-gated dev helper (R17)

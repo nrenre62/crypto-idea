@@ -131,11 +131,11 @@ export async function createPortfolio(uid, name, order = 0, limit = null) {
   }
 }
 
-// BUG-043: a coin / portfolio the server is deleting carries a `deleting` tombstone until its
+// BUG-232: a coin / portfolio the server is deleting carries a `deleting` tombstone until its
 // subtree is gone — the app treats it as already removed.
 const live = (d) => d.data().deleting !== true;
 
-// BUG-043: every delete is server-owned. deleteItemGuarded removes the whole subtree (a coin
+// BUG-232: every delete is server-owned. deleteItemGuarded removes the whole subtree (a coin
 // with all its transactions, a portfolio with everything in it) and decrements the parent
 // counter by exactly 1, so nothing is orphaned and no counter drifts. Maps the callable error
 // back to the { success, code, reason } contract the app already uses.
@@ -150,7 +150,7 @@ async function deleteItem(payload) {
   }
 }
 
-// Delete a portfolio and all its coins/transactions (server-owned, BUG-043).
+// Delete a portfolio and all its coins/transactions (server-owned, BUG-232).
 export async function deletePortfolio(_uid, portfolioId) {
   return deleteItem({ portfolioId });
 }
@@ -335,7 +335,7 @@ export async function saveLearnProgress(uid, progress) {
 
 // Remove a coin and all its transactions
 export async function removeCoin(_uid, portfolioId, coinId) {
-  return deleteItem({ portfolioId, coinId });   // the coin + all its transactions (BUG-043)
+  return deleteItem({ portfolioId, coinId });   // the coin + all its transactions (BUG-232)
 }
 
 
@@ -405,7 +405,7 @@ export async function updateTransaction(uid, portfolioId, coinId, txId, txData) 
 
 // Delete a transaction. Reports not-found for a stale/duplicate delete.
 export async function deleteTransaction(_uid, portfolioId, coinId, txId) {
-  return deleteItem({ portfolioId, coinId, txId });   // decrements txCount exactly (BUG-043)
+  return deleteItem({ portfolioId, coinId, txId });   // decrements txCount exactly (BUG-232)
 }
 
 
@@ -449,7 +449,7 @@ export function watchCoins(uid, portfolioId, onChange, onError) {
       for (const ch of snap.docChanges()) {
         if (myGen !== gen) return;                     // superseded mid-await — stop
         const id = ch.doc.id;
-        if (ch.type === "removed" || !live(ch.doc)) { cache.delete(id); continue; }   // BUG-043: being deleted = gone
+        if (ch.type === "removed" || !live(ch.doc)) { cache.delete(id); continue; }   // BUG-232: being deleted = gone
         const coin = { id, ...ch.doc.data() };
         const txSnap = await getDocs(query(
           collection(db, "users", uid, "portfolios", portfolioId, "coins", id, "transactions"),

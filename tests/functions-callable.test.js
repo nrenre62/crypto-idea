@@ -2020,7 +2020,7 @@ test("BUG-230: addTransactionGuarded only accepts a YYYY-MM-DD[THH:MM] date", as
   }
 });
 
-// ─── BUG-043 (pruning.md): server-owned deletes — nothing is ever left behind ───
+// ─── BUG-232 (pruning.md): server-owned deletes — nothing is ever left behind ───
 async function seedDeleteTree(email, { portfolios = 2, txPerCoin = 3 } = {}) {
   const uid = await makeUser(email, null);
   const userRef = db.collection("users").doc(uid);
@@ -2040,7 +2040,7 @@ async function seedDeleteTree(email, { portfolios = 2, txPerCoin = 3 } = {}) {
 }
 const portOf = (uid, p) => db.collection("users").doc(uid).collection("portfolios").doc(p);
 
-test("BUG-043: deleteItemGuarded deletes one transaction and decrements txCount", async () => {
+test("BUG-232: deleteItemGuarded deletes one transaction and decrements txCount", async () => {
   const email = `del_tx_${stamp}@example.com`;
   const uid = await seedDeleteTree(email);
   const token = await idTokenFor(email);
@@ -2053,7 +2053,7 @@ test("BUG-043: deleteItemGuarded deletes one transaction and decrements txCount"
   assert.strictEqual(again.status, 404, "a stale delete is not-found: " + JSON.stringify(again.body));
 });
 
-test("BUG-043: deleting a coin removes ALL its transactions; re-adding it starts empty", async () => {
+test("BUG-232: deleting a coin removes ALL its transactions; re-adding it starts empty", async () => {
   const email = `del_coin_${stamp}@example.com`;
   const uid = await seedDeleteTree(email);
   const token = await idTokenFor(email);
@@ -2070,7 +2070,7 @@ test("BUG-043: deleting a coin removes ALL its transactions; re-adding it starts
   assert.strictEqual((await coin.get()).data().txCount, 0);
 });
 
-test("BUG-043: deleting a portfolio removes every coin + transaction under it; the last one is refused", async () => {
+test("BUG-232: deleting a portfolio removes every coin + transaction under it; the last one is refused", async () => {
   const email = `del_port_${stamp}@example.com`;
   const uid = await seedDeleteTree(email, { portfolios: 2 });
   const token = await idTokenFor(email);
@@ -2085,7 +2085,7 @@ test("BUG-043: deleting a portfolio removes every coin + transaction under it; t
   assert.strictEqual((await portOf(uid, "p2").get()).exists, true);
 });
 
-test("BUG-043: deleteItemGuarded acts only on the caller's own data and rejects unknown keys", async () => {
+test("BUG-232: deleteItemGuarded acts only on the caller's own data and rejects unknown keys", async () => {
   const victim = await seedDeleteTree(`del_victim_${stamp}@example.com`);
   const attackerEmail = `del_attacker_${stamp}@example.com`;
   await seedDeleteTree(attackerEmail);
@@ -2097,10 +2097,10 @@ test("BUG-043: deleteItemGuarded acts only on the caller's own data and rejects 
   assert.strictEqual(unauth.status, 401);
 });
 
-// Security review of BUG-043: concurrent duplicate deletes must decrement exactly ONCE (otherwise
+// Security review of BUG-232: concurrent duplicate deletes must decrement exactly ONCE (otherwise
 // the server forges a counter down and re-opens the cap), and an add can't land under a parent
 // that is being deleted (it would be orphaned, then resurrected on re-add).
-test("BUG-043: 5 concurrent deletes of the same coin drop coinCount by exactly 1", async () => {
+test("BUG-232: 5 concurrent deletes of the same coin drop coinCount by exactly 1", async () => {
   const email = `del_race_coin_${stamp}@example.com`;
   const uid = await seedDeleteTree(email);
   const token = await idTokenFor(email);
@@ -2109,7 +2109,7 @@ test("BUG-043: 5 concurrent deletes of the same coin drop coinCount by exactly 1
   assert.strictEqual((await portOf(uid, "p1").collection("coins").doc("bitcoin").collection("transactions").get()).size, 0);
 });
 
-test("BUG-043: 5 concurrent deletes of the same portfolio drop portfolioCount by exactly 1; both-at-once can't remove the last", async () => {
+test("BUG-232: 5 concurrent deletes of the same portfolio drop portfolioCount by exactly 1; both-at-once can't remove the last", async () => {
   const email = `del_race_port_${stamp}@example.com`;
   const uid = await seedDeleteTree(email, { portfolios: 3 });
   const token = await idTokenFor(email);
@@ -2120,7 +2120,7 @@ test("BUG-043: 5 concurrent deletes of the same portfolio drop portfolioCount by
   assert.strictEqual((await db.collection("users").doc(uid).get()).data().portfolioCount, 1);
 });
 
-test("BUG-043: no add can land under a coin or portfolio that is being deleted", async () => {
+test("BUG-232: no add can land under a coin or portfolio that is being deleted", async () => {
   const txEmail = `del_tomb_tx_${stamp}@example.com`;
   const txUid = await seedAddTxUser(txEmail, { txCount: 0 });
   await portOf(txUid, "p1").collection("coins").doc("bitcoin").update({ deleting: true });

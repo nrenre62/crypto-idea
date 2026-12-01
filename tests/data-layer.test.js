@@ -213,7 +213,7 @@ test("CRYP-109: two back-to-back client addCoin calls — the 2nd trips the call
   assert.equal(second.reason, "rate-limited", "a rapid 2nd add maps the callable's resource-exhausted → rate-limited: " + JSON.stringify(second));
 });
 
-test("BUG-043: deleting a tx goes through the server and decrements txCount by exactly 1; 2nd delete is 'not-found'", async () => {
+test("BUG-232: deleting a tx goes through the server and decrements txCount by exactly 1; 2nd delete is 'not-found'", async () => {
   // Deletes are server-owned (deleteItemGuarded): the counter stays exact, so nothing needs
   // a later "reconcile" pass and the per-coin cap always bounds what is stored.
   const seed = await seedTx("default", "coin1", { type: "buy", amount: 1, priceAtBuy: 50, date: "2026-02-01T00:00" });
