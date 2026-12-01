@@ -410,18 +410,22 @@ service cloud.firestore {
 
     function validPortfolioData() {
       let data = request.resource.data;
-      return data.name is string
+      // BUG-041: CLOSED shape — no unknown (padding) field can be added.
+      return data.keys().hasOnly(['name', 'created', 'order', 'coinCount', 'coinOrder'])
+             && data.name is string
              && data.name.size() > 0
-             && data.name.size() <= 50
-             // R32: an optional custom coin order for the Research → Coins view. Display-only,
-             // owner-writable; rules can't inspect list ELEMENTS, so bound the SIZE (≤1000,
-             // mirroring the coins hardMax) so it can't be abused as free storage.
-             && (!('coinOrder' in data) || (data.coinOrder is list && data.coinOrder.size() <= 1000));
+             && data.name.size() <= 30
+             // R32: optional display-only coin order. ≤ 50 ids (the per-portfolio coin cap) and
+             // the joined ids are bounded, since rules can't size each element.
+             && (!('coinOrder' in data) || (data.coinOrder is list && data.coinOrder.size() <= 50
+                                            && data.coinOrder.join(',').size() <= 3300));
     }
 
     function validCoinData() {
       let data = request.resource.data;
-      return data.symbol is string && data.symbol.size() > 0 && data.symbol.size() <= 20
+      // BUG-041: CLOSED shape — no unknown (padding) field can be added.
+      return data.keys().hasOnly(['symbol', 'name', 'thumb', 'addedAt', 'txCount', 'journal'])
+             && data.symbol is string && data.symbol.size() > 0 && data.symbol.size() <= 20
              && data.name is string && data.name.size() > 0 && data.name.size() <= 64
              && (!('thumb' in data) || (data.thumb is string && data.thumb.size() <= 512))
              && (!('journal' in data) || validJournal(data.journal));
@@ -432,8 +436,8 @@ service cloud.firestore {
     function validJournal(j) {
       return j is map
              && j.keys().hasOnly(['thesis', 'changeMyMind', 'status', 'priceAtAdd', 'createdAt', 'funnel'])
-             && j.thesis is string && j.thesis.size() <= 2000
-             && j.changeMyMind is string && j.changeMyMind.size() <= 2000
+             && j.thesis is string && j.thesis.size() <= 500
+             && j.changeMyMind is string && j.changeMyMind.size() <= 500
              && j.status in ['intact', 'review', 'challenged']
              && j.priceAtAdd is number && j.priceAtAdd >= 0
              && j.createdAt is string && j.createdAt.size() <= 40
@@ -447,9 +451,9 @@ service cloud.firestore {
     function validFunnel(f) {
       return f is map
              && f.keys().hasOnly(['dilution', 'volume', 'yield'])
-             && (!('dilution' in f) || (f.dilution is string && f.dilution.size() <= 2000))
-             && (!('volume' in f) || (f.volume is string && f.volume.size() <= 2000))
-             && (!('yield' in f) || (f.yield is string && f.yield.size() <= 2000));
+             && (!('dilution' in f) || (f.dilution is string && f.dilution.size() <= 250))
+             && (!('volume' in f) || (f.volume is string && f.volume.size() <= 250))
+             && (!('yield' in f) || (f.yield is string && f.yield.size() <= 250));
     }
 
     // Learn gamification state (users/{uid}/learn/progress). Bounded + typed, with
@@ -461,13 +465,16 @@ service cloud.firestore {
              && p.xp is number && p.xp >= 0 && p.xp <= 10000000
              && p.streak is number && p.streak >= 0 && p.streak <= 100000
              && p.lastActivity is string && p.lastActivity.size() <= 40
-             && p.completedLessons is list && p.completedLessons.size() <= 500
+             && p.completedLessons is list && p.completedLessons.size() <= 50
+             && p.completedLessons.join(',').size() <= 1000
              && p.updatedAt is string && p.updatedAt.size() <= 40;
     }
 
     function validTransactionData() {
       let data = request.resource.data;
-      return data.type in ['buy', 'sell']
+      // BUG-041: CLOSED shape — no unknown (padding) field can be added.
+      return data.keys().hasOnly(['type', 'amount', 'priceAtBuy', 'date', 'createdAt'])
+             && data.type in ['buy', 'sell']
              && data.amount is number
              && data.amount > 0
              && data.amount <= 1000000000000000
@@ -475,8 +482,7 @@ service cloud.firestore {
              && data.priceAtBuy >= 0
              && data.priceAtBuy <= 1000000000
              && data.date is string
-             && data.date.size() > 0
-             && data.date.size() <= 40;
+             && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$');
     }
   }
 }

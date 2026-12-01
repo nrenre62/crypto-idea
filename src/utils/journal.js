@@ -1,13 +1,14 @@
 import { FUNNEL_FIELDS } from "../data/journal-funnel.js";
 
-// DI-1: the shared client cap for every free-text journal field (thesis / changeMyMind /
-// each funnel finding). Mirrors the firestore.rules bound (size() <= 2000) so an
-// over-long field is prevented at the input, never rejected server-side and then
-// mislabelled as a "coin limit" (the founder's bug). One source of truth for the maxLength.
-export const THESIS_MAX = 2000;
+// DI-1 / BUG-041: the client caps for the journal free text. Mirror firestore.rules
+// validJournal / validFunnel so an over-long field is stopped at the input, never rejected
+// server-side and mislabelled. THESIS_MAX = each of the two thesis questions; FINDING_MAX =
+// each optional research finding. One source of truth for every maxLength.
+export const THESIS_MAX = 500;
+export const FINDING_MAX = 250;
 
 // Build a clean `funnel` object from raw text inputs for the manual-research
-// findings (#27). Trims each field, caps it at THESIS_MAX (defense — mirrors the rule),
+// findings (#27). Trims each field, caps it at FINDING_MAX (defense — mirrors the rule),
 // drops the empties, and returns null when nothing was filled — so we never persist an
 // empty `{}` map and a coin with no findings simply has no `funnel` key (which keeps the
 // firestore.rules validator backward-compatible: funnel is optional). Unknown keys ignored.
@@ -15,7 +16,7 @@ export function cleanFunnel(input) {
   if (!input) return null;
   const out = {};
   for (const { key } of FUNNEL_FIELDS) {
-    const v = (input[key] || "").trim().slice(0, THESIS_MAX);
+    const v = (input[key] || "").trim().slice(0, FINDING_MAX);
     if (v) out[key] = v;
   }
   return Object.keys(out).length ? out : null;

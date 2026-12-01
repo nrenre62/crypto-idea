@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CoinGeckoCredit } from "./CoinGeckoCredit.jsx";
 import { useApp } from "../hooks/app-context.js";
 import { fmtP, fmtPct } from "../utils/format.js";
-import { cleanFunnel, thesisError, THESIS_MAX } from "../utils/journal.js";
+import { cleanFunnel, thesisError, THESIS_MAX, FINDING_MAX } from "../utils/journal.js";
 import { FUNNEL_FIELDS, FUNNEL_BRIDGE } from "../data/journal-funnel.js";
 import { TOP_COINS } from "../utils/coins.js";
 import { CI, CharCount } from "./ui.jsx";
@@ -145,8 +145,8 @@ export function Search() {
               <div className="journal-q" key={field.key}>
                 <div className="q-label">{field.label}</div>
                 <div className="q-sub">{field.sub}</div>
-                <textarea value={funnel[field.key] || ""} maxLength={THESIS_MAX} onChange={(e) => setF(field.key, e.target.value)} placeholder={field.placeholder} />
-                <CharCount value={funnel[field.key] || ""} />
+                <textarea value={funnel[field.key] || ""} maxLength={FINDING_MAX} onChange={(e) => setF(field.key, e.target.value)} placeholder={field.placeholder} />
+                <CharCount value={funnel[field.key] || ""} max={FINDING_MAX} />
               </div>
             ))}
             <div className="bj-note">This is for your own reflection — not financial advice. CryptoIdea never tells you what to buy or sell.</div>

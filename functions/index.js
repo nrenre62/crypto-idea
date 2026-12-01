@@ -1954,10 +1954,10 @@ exports.addCoinGuarded = functions.https.onCall(async (data, context) => {
     addedAt: Date.now(),   // ms, not FieldValue.serverTimestamp() — matches ensureDefaultPortfolio
     txCount: 0,
   };
-  // Optional journal — re-enforce validJournal: REJECT (never silently truncate) an over-2000-char
+  // Optional journal — re-enforce validJournal: REJECT (never silently truncate) an over-length
   // free-text prose field, coerce status to the enum (default 'intact'), keep priceAtAdd/createdAt
   // bounded, and drop any unknown key. The founder-locked spec restores what validJournal did — it
-  // REJECTED an over-length field (the old DI-1 contract), it did not clamp — so a >2000 thesis
+  // REJECTED an over-length field (the old DI-1 contract), it did not clamp — so an over-length thesis
   // surfaces an honest error instead of a lossy truncated save (a DATA-INTEGRITY regression). The
   // message stays generic; it never echoes the field content.
   if (data.journal != null) {
@@ -1966,10 +1966,11 @@ exports.addCoinGuarded = functions.https.onCall(async (data, context) => {
       throw new functions.https.HttpsError("invalid-argument", "The journal is malformed.", { reason: "invalid-or-denied" });
     }
     const funnelIn = (j.funnel && typeof j.funnel === "object" && !Array.isArray(j.funnel)) ? j.funnel : {};
-    // Reject any over-length prose field (thesis / changeMyMind / funnel.dilution|volume|yield).
-    const tooLong = (v) => typeof v === "string" && v.length > 2000;
-    if (tooLong(j.thesis) || tooLong(j.changeMyMind) ||
-        tooLong(funnelIn.dilution) || tooLong(funnelIn.volume) || tooLong(funnelIn.yield)) {
+    // Reject any over-length prose field. BUG-041: mirrors firestore.rules validJournal —
+    // the two thesis questions ≤ 500 chars, each optional finding ≤ 250.
+    const tooLong = (v, max) => typeof v === "string" && v.length > max;
+    if (tooLong(j.thesis, 500) || tooLong(j.changeMyMind, 500) ||
+        tooLong(funnelIn.dilution, 250) || tooLong(funnelIn.volume, 250) || tooLong(funnelIn.yield, 250)) {
       throw new functions.https.HttpsError("invalid-argument", "Your journal note is too long.", { reason: "invalid-or-denied" });
     }
     const clean = {
@@ -2090,7 +2091,7 @@ exports.addTransactionGuarded = functions.https.onCall(async (data, context) => 
       (tx.type !== "buy" && tx.type !== "sell") ||
       typeof tx.amount !== "number" || !Number.isFinite(tx.amount) || tx.amount <= 0 || tx.amount > 1e15 ||
       typeof tx.priceAtBuy !== "number" || !Number.isFinite(tx.priceAtBuy) || tx.priceAtBuy < 0 || tx.priceAtBuy > 1e9 ||
-      typeof tx.date !== "string" || tx.date.length < 1 || tx.date.length > 40) {
+      typeof tx.date !== "string" || !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(tx.date)) {
     throw new functions.https.HttpsError("invalid-argument", "A valid transaction is required.", { reason: "invalid-or-denied" });
   }
   // Build the stored tx from KNOWN fields only — a stray extra can't ride along.

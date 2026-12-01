@@ -1309,7 +1309,7 @@ export default function CryptoIdea(){
     {/* R19-2: shared "Rename portfolio" dialog (text form → no scrim-dismiss so a typed name isn't lost). */}
     {renameFor&&(
       <Modal size="sm" title="Rename portfolio" onClose={closeRename} dismissOnScrim={false}>
-        <input className="field-input" value={renameName} autoFocus maxLength={50}
+        <input className="field-input" value={renameName} autoFocus maxLength={30}
           onChange={e=>setRenameName(e.target.value)}
           onKeyDown={e=>{if(e.key==="Enter")renamePortfolio()}}
           placeholder="Portfolio name"/>
