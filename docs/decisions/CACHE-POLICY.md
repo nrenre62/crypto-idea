@@ -47,7 +47,7 @@ A failed history fetch is negative-cached for 1h (`HISTORY_NEG_TTL`) so a real-b
 
 Live AI is off by default; the Research tab renders deterministic, data-driven summaries with no LLM call (see [AI.md](../product/AI.md)). The cost machinery for when it is enabled is built but dormant.
 
-- **App-wide monthly cap.** A single global spend ceiling lives at `config/app.ai.monthlyCapCents` (default 5000 = $50/month), editable from the admin Settings AI card and clamped server-side. It is metered on a server-only `aiBudget/{YYYY-MM}` ledger doc (rules deny all client access), where the month key is the doc id so entries sort chronologically with no index. Pure helpers in `functions/ai-cost.js` round token usage to cents, accrue the month's spend transactionally, and refuse once the cap is reached. This app-wide pool is distinct from the per-user monthly ceilings described in [PRICING.md](PRICING.md).
+- **App-wide monthly cap.** A single global spend ceiling lives at `config/app.ai.monthlyCapCents` (default 5000 = $50/month), editable from the admin Settings AI card and clamped server-side. It is metered on a server-only `aiBudget/{YYYY-MM}` ledger doc (rules deny all client access), where the month key is the doc id so entries sort chronologically with no index. Pure helpers in `functions/ai-cost.js` round token usage to cents, accrue the month's spend transactionally, and refuse once the cap is reached. This app-wide pool is distinct from the per-user monthly ceilings described in PRICING.md.
 - **Provider-agnostic proxy.** The AI research callable generates with a generation model and screens each candidate with a smaller judge model, both reached through the AI provider behind a server-side key that never ships to the client. Every candidate response passes `validate-output.js` — a fail-closed regex prefilter plus a stricter model judge that blocks names, price targets, advice, and aggregate scores before any text reaches the client. The system prompt is not treated as a control; the validator is.
 - **Fail-closed gating.** A budget read that fails is treated as "over budget", never as free spend; generation is additionally gated behind the `aiResearch` kill-switch, a present API key, a per-user daily budget, and the app-wide monthly cap — all checked before the provider is called.
 
@@ -73,5 +73,5 @@ The Never tier uses real-time listeners (`watchPortfolios` / `watchCoins` / `wat
 - [Product decisions](PRODUCT-DECISIONS.md)
 - [Architecture](ARCHITECTURE.md) — ARCH-11, the flat-cost proxy
 - [AI status and roadmap](../product/AI.md) — the AI budget tier
-- [Pricing](PRICING.md) — per-user AI ceilings
+- Pricing — per-user AI ceilings
 - [DCA calculator](../product/CALCULATOR.md) — the other consumer of the shared universe

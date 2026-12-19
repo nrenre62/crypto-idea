@@ -29,7 +29,7 @@ Three tiers, priced and limited to keep a flat-cost model. Free renames to "Star
 - Starter, Pro, and Premium each raise the ceilings on portfolios, coins per portfolio, and transactions.
 - The live-AI ceiling is a per-user monthly dollar cap metered on actual token cost — Starter runs offline, Pro and Premium get live AI within their monthly budget.
 
-Exact prices, resource limits, and the margin logic behind the numbers live in [Pricing](./PRICING.md); the payment and subscription flow lives in Billing.
+Exact prices, resource limits, and the margin logic behind the numbers live in Pricing; the payment and subscription flow lives in Billing.
 
 ## The conviction engine
 
@@ -57,7 +57,7 @@ The engine's live path depends on a secure AI proxy that holds the provider key 
 ## See also
 
 - [Documentation index](../INDEX.md) — the map of all docs.
-- [Pricing](./PRICING.md) — tiers, prices, limits, and the AI budget model.
+- Pricing — tiers, prices, limits, and the AI budget model.
 - Billing — the PayPal subscription flow, webhooks, and go-live checklist.
 - [Cache policy](./CACHE-POLICY.md) — cache tiers, TTLs, and the "everything reads live" north star.
 - [Backend and admin decisions](./BACKEND-ADMIN-DECISIONS.md) — admin roles, moderation, and operational safety.

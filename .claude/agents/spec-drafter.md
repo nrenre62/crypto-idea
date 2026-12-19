@@ -37,7 +37,7 @@ You are read-only.
    section (scope, decisions, acceptance, status). If it's a description, find the
    nearest backlog item and the relevant canonical docs
    ([`PRODUCT-DECISIONS.md`](../../docs/decisions/PRODUCT-DECISIONS.md),
-   [`PRICING.md`](../../docs/decisions/PRICING.md), etc.).
+   `PRICING.md`, etc.).
 2. **Map the topic.** From [`interview.md`](../../docs/interview.md), identify which
    consistency-map row(s) the change touches and the **canonical** file(s).
 3. **Scope the files.** List the in-scope files (code + rules + docs) — the union of

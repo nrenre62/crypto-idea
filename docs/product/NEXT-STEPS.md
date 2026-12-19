@@ -4925,7 +4925,7 @@ OWN portfolio context (no cross-user data).
    the AI meter admin-only).
 7. Later: per-coin AI evidence (swap the `mock-conviction` seam for the live per-coin cache).
 
-Cross-refs: [`CACHE-POLICY.md`](../decisions/CACHE-POLICY.md) (AI tier) · [`PRICING.md`](../decisions/PRICING.md)
+Cross-refs: [`CACHE-POLICY.md`](../decisions/CACHE-POLICY.md) (AI tier) · `PRICING.md`
 (`aiMonthlyCents`) · `BILLING.md` (Blaze) · [`validate-output.js`](../../functions/validate-output.js) (#13–#16).
 
 ### The gate — reconciled with AI-CHAT-SWITCH (no drift), and honestly "off today" with zero config

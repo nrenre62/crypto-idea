@@ -172,7 +172,7 @@ site or run your own copy. Full statement: [LEGAL.md](docs/product/LEGAL.md).
 | Architecture & codebase map | [ARCHITECTURE.md](docs/decisions/ARCHITECTURE.md) · [src/ARCHITECTURE.md](src/ARCHITECTURE.md) · [CODEBASE-MAP.md](docs/product/CODEBASE-MAP.md) |
 | API surface & keys | [API-SECURITY.md](docs/security/API-SECURITY.md) · [openapi.json](openapi.json) |
 | Security & data isolation | [SECURITY.md](docs/security/SECURITY.md) · [ISOLATION.md](docs/security/ISOLATION.md) |
-| Billing (dormant) | BILLING.md · [PRICING.md](docs/decisions/PRICING.md) |
+| Billing (dormant) | BILLING.md · PRICING.md |
 | AI status & roadmap | [AI.md](docs/product/AI.md) |
 | DCA calculator | [CALCULATOR.md](docs/product/CALCULATOR.md) |
 | Legal / privacy / disclaimer | [LEGAL.md](docs/product/LEGAL.md) |
