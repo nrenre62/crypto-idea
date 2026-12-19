@@ -78,7 +78,7 @@ There is no live AI today: `api/ai-client.js` `askAI` throws while `AI_PROXY_LIV
 
 ### ARCH-13 — Billing goes through the shared, idempotent PayPal layer `[current]`
 
-Route all subscription logic through `functions/billing.js` (pure decisions: plan_id→tier, idempotency key, cancellation/sweep patches, cycle-true revenue) + the shared `functions/guards.js` security guards. The webhook is idempotent (`webhookEvents/{event.id}`); a cancellation never drops the tier immediately (access runs to `endDate`; the daily sweep flips it). Plan prices/limits are editable config, not constants — do not restate them here. Deep record: `BILLING.md` (+ `PRICING.md`). *Source: `CLAUDE.md` "Billing hardening (BL-1)"; [`docs/diagrams/subscription-lifecycle.svg`](../diagrams/subscription-lifecycle.svg).*
+Route all subscription logic through `functions/billing.js` (pure decisions: plan_id→tier, idempotency key, cancellation/sweep patches, cycle-true revenue) + the shared `functions/guards.js` security guards. The webhook is idempotent (`webhookEvents/{event.id}`); a cancellation never drops the tier immediately (access runs to `endDate`; the daily sweep flips it). Plan prices/limits are editable config, not constants — do not restate them here. Deep record: `BILLING.md` (+ `PRICING.md`). *Source: `CLAUDE.md` "Billing hardening (BL-1)"; `docs/diagrams/subscription-lifecycle.svg`.*
 
 ### ARCH-14 — The audit log is an append-only, single-writer server-only trail `[current]`
 
