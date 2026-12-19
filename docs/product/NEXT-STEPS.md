@@ -67,7 +67,7 @@ both ends without any admin action. One plan (Starter). Fully reversible.
 - **Existing subscribers untouched.** Tier, the running PayPal subscription, and cancel/downgrade/
   manage all stay (those gate on `tier`, not the flag).
 
-**Docs:** canonical [`BILLING.md`](../decisions/BILLING.md) §3.7 + [`API-SECURITY.md`](../security/API-SECURITY.md)
+**Docs:** canonical `BILLING.md` §3.7 + [`API-SECURITY.md`](../security/API-SECURITY.md)
 (kill-switch idiom + launch-free switch) + [`BACKEND-ADMIN-DECISIONS.md`](../decisions/BACKEND-ADMIN-DECISIONS.md)
 + [`ARCHITECTURE.md`](../decisions/ARCHITECTURE.md) ARCH-15 + `CLAUDE.md` (CRYP-101 + ADMIN-2) +
 `openapi.json` + [`interview.md`](../interview.md) + the reviewer skills. The historical CRYP-101
@@ -1446,7 +1446,7 @@ top-level flag: `createSubscription` server-refusal (fresh read, precedence over
 suppressed + auto-Starter for new users, billing/pricing UI hidden in-app + landing, existing paid users
 untouched, reversible; published on `/api/config`; admin toggle in Plans & Pricing (audited via the
 `saveConfig` diff, no new action/label). Contract in [`openapi.json`](../../openapi.json); canonical
-billing gate in [`BILLING.md`](../decisions/BILLING.md) §3.6. **Part A** (Starter **2/30/100** limits +
+billing gate in `BILLING.md` §3.6. **Part A** (Starter **2/30/100** limits +
 index exemptions) is severed to **#12 PLAN-LIMITS-MAX** (3/30/300) — no tier-limit or `firestore.rules`
 change shipped in Part B. Original decisions locked 2026-08-02 (pause ALL new subscriptions; existing
 users untouched; Starter tag; reversible).
@@ -4926,7 +4926,7 @@ OWN portfolio context (no cross-user data).
 7. Later: per-coin AI evidence (swap the `mock-conviction` seam for the live per-coin cache).
 
 Cross-refs: [`CACHE-POLICY.md`](../decisions/CACHE-POLICY.md) (AI tier) · [`PRICING.md`](../decisions/PRICING.md)
-(`aiMonthlyCents`) · [`BILLING.md`](../decisions/BILLING.md) (Blaze) · [`validate-output.js`](../../functions/validate-output.js) (#13–#16).
+(`aiMonthlyCents`) · `BILLING.md` (Blaze) · [`validate-output.js`](../../functions/validate-output.js) (#13–#16).
 
 ### The gate — reconciled with AI-CHAT-SWITCH (no drift), and honestly "off today" with zero config
 - **Reuse AI-CHAT-SWITCH's `chatEnabled = !(site?.features?.aiResearch === false)`** (derived once in

@@ -2,7 +2,7 @@
 
 The canonical record of what CryptoIdea charges and why — tiers, prices, resource limits, the live-AI budget model, and the margin logic behind the numbers.
 
-Part of [Product decisions](PRODUCT-DECISIONS.md) — this spoke covers pricing; the billing mechanism (subscription lifecycle, webhook, secrets, go-live) lives in [BILLING.md](BILLING.md).
+Part of [Product decisions](PRODUCT-DECISIONS.md) — this spoke covers pricing; the billing mechanism (subscription lifecycle, webhook, secrets, go-live) lives in BILLING.md.
 
 Prices and limits come from the admin-editable `config/app.plans` document with a built-in `DEFAULT_PLANS` fallback; resource limits are enforced server-side — portfolios by [`firestore.rules`](../../firestore.rules), the coin cap by the `addCoinGuarded` callable, and the tx cap by the `addTransactionGuarded` callable. Paid plans ship OFF behind the `paidPlansEnabled` master switch until launch.
 
@@ -135,4 +135,4 @@ Premium's wedge is not capacity — every tracker offers more portfolios and coi
 - Landing: [`index.html`](../../index.html) — plan-price cards and `/api/config` fetch
 - In-app billing screen: [`src/components/Login.jsx`](../../src/components/Login.jsx)
 - Product-direction record: [PRODUCT-DECISIONS.md](PRODUCT-DECISIONS.md)
-- Billing mechanism (PayPal lifecycle, webhook, secrets, go-live): [BILLING.md](BILLING.md)
+- Billing mechanism (PayPal lifecycle, webhook, secrets, go-live): BILLING.md

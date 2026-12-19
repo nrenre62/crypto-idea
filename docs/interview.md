@@ -91,7 +91,7 @@ When a topic changes, review and reconcile **all** of these. The **canonical** s
 wins in a conflict) is **bold**.
 
 ### Pricing / plans (prices, annual, AI $ budget)
-- Docs: **[`PRICING.md`](decisions/PRICING.md)** · [`BILLING.md`](decisions/BILLING.md) · [`PRODUCT-DECISIONS.md`](decisions/PRODUCT-DECISIONS.md) #19/#20/#21 · [`USER-BENEFITS.md`](product/USER-BENEFITS.md) · [`CACHE-POLICY.md`](decisions/CACHE-POLICY.md) (AI budget)
+- Docs: **[`PRICING.md`](decisions/PRICING.md)** · `BILLING.md` · [`PRODUCT-DECISIONS.md`](decisions/PRODUCT-DECISIONS.md) #19/#20/#21 · [`USER-BENEFITS.md`](product/USER-BENEFITS.md) · [`CACHE-POLICY.md`](decisions/CACHE-POLICY.md) (AI budget)
 - Code: `functions/index.js` (`DEFAULT_PLANS`, `mergePlans`, `getStats`) · `functions/billing.js` (`computeRevenue`) · `src/hooks/useAdminDashboard.js` (`DEFAULT_PLANS`) · `src/data/plan-benefits.js` (`PLAN_BENEFITS` — re-exported by `src/components/Login.jsx`; also read by `src/components/pro-success.jsx`) · `index.html` (landing plan cards)
 - `README.md` (Tier Limits table)
 
@@ -112,7 +112,7 @@ wins in a conflict) is **bold**.
 - Reviewer skills (kill-switch fail-direction / default-OFF exception): `.claude/agents/secure-by-design.md` (fail-open vs fail-closed) · `.claude/agents/functions-builder.md` (kill-switches fail SAFE)
 
 ### Billing / PayPal (subscription lifecycle, webhook)
-- Docs: **[`BILLING.md`](decisions/BILLING.md)** · [`PRICING.md`](decisions/PRICING.md) · [`BACKEND-ADMIN-DECISIONS.md`](decisions/BACKEND-ADMIN-DECISIONS.md) D5/D6 · [`GO-LIVE-AUDIT.md`](product/GO-LIVE-AUDIT.md) · [`NEXT-STEPS.md`](product/NEXT-STEPS.md) §4 · `openapi.json` · `functions/.env.example` (PayPal deploy env-var contract: plan IDs + `PAYPAL_ENV`)
+- Docs: **`BILLING.md`** · [`PRICING.md`](decisions/PRICING.md) · [`BACKEND-ADMIN-DECISIONS.md`](decisions/BACKEND-ADMIN-DECISIONS.md) D5/D6 · [`GO-LIVE-AUDIT.md`](product/GO-LIVE-AUDIT.md) · [`NEXT-STEPS.md`](product/NEXT-STEPS.md) §4 · `openapi.json` · `functions/.env.example` (PayPal deploy env-var contract: plan IDs + `PAYPAL_ENV`)
 - Code: `functions/index.js` (PayPal section; `scheduleProDowngrade` — Plan B PR-C2 — + the shared `scheduleFutureStart` engine + `resubscribePremium` — Plan B PR-C3b-server) · `functions/billing.js` (+ PR-C2/C3b-server helpers `scheduleNextMarkerPatch`/`scheduledActivationDecision`/`keepPlanPatch` — the tier-carrying `scheduledNext` marker, legacy `scheduledPro` shimmed) · `functions/guards.js` (cooldown) · `src/api/billing.js` (client `createSubscription` — Plan B PR-B — + `cancelSubscription` — Plan B PR-C1 — + `scheduleProDowngrade` — Plan B PR-C2 — + `resubscribePremium` — Plan B PR-C3b-client — wrappers; PR-C3b-client also adds the `scheduledNext || scheduledPro` reader shim + the confirm-gated "Re-subscribe to Premium" CTA + cycle picker) · `src/components/Login.jsx` + `src/components/Account.jsx` + `src/hooks/useUpgrade.js` + `src/CryptoIdea.jsx` (upgrade/downgrade UI; PR-C1 routes the downgrade handlers through `cancelSubscription`; PR-C2 adds the Premium→Pro future-start approve step + fail-closed "Keep my plan" → "Re-subscribe to Premium") · `src/components/pro-success.jsx` + `src/hooks/useProSuccess.js` (webhook-confirmed `/pro-success`; PR-C2 "Pro starts when Premium ends" scheduled state) · `firestore.rules` (subscription/tier server-only)
 
 ### User settings / account (profile, security, GDPR)

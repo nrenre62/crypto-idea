@@ -10,7 +10,7 @@ It is one integrated product with five tabs — Portfolio, Research, Journal, Le
 
 - Platform: a web PWA, fully responsive across mobile and desktop, built on Vite, React, and Firebase.
 - Acquisition: research-led — public research under the @CryptoIdea handle feeds signups. This is a marketing motion, kept strictly separate from the app by the naming wall below.
-- Payments: PayPal is the sole processor, via a signature-verified webhook and callables. See [Billing](./BILLING.md).
+- Payments: PayPal is the sole processor, via a signature-verified webhook and callables. See Billing.
 
 ## The rules that hold everywhere
 
@@ -29,7 +29,7 @@ Three tiers, priced and limited to keep a flat-cost model. Free renames to "Star
 - Starter, Pro, and Premium each raise the ceilings on portfolios, coins per portfolio, and transactions.
 - The live-AI ceiling is a per-user monthly dollar cap metered on actual token cost — Starter runs offline, Pro and Premium get live AI within their monthly budget.
 
-Exact prices, resource limits, and the margin logic behind the numbers live in [Pricing](./PRICING.md); the payment and subscription flow lives in [Billing](./BILLING.md).
+Exact prices, resource limits, and the margin logic behind the numbers live in [Pricing](./PRICING.md); the payment and subscription flow lives in Billing.
 
 ## The conviction engine
 
@@ -58,7 +58,7 @@ The engine's live path depends on a secure AI proxy that holds the provider key 
 
 - [Documentation index](../INDEX.md) — the map of all docs.
 - [Pricing](./PRICING.md) — tiers, prices, limits, and the AI budget model.
-- [Billing](./BILLING.md) — the PayPal subscription flow, webhooks, and go-live checklist.
+- Billing — the PayPal subscription flow, webhooks, and go-live checklist.
 - [Cache policy](./CACHE-POLICY.md) — cache tiers, TTLs, and the "everything reads live" north star.
 - [Backend and admin decisions](./BACKEND-ADMIN-DECISIONS.md) — admin roles, moderation, and operational safety.
 - [Architecture](./ARCHITECTURE.md) — system layering and the code-reality record.

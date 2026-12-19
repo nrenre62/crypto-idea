@@ -1206,8 +1206,8 @@ Documented so they aren't "fixed" by mistake.
 - **C4** · Pub/Sub schedules don't auto-fire in the emulator; trigger them from the Emulator UI (`localhost:4000`).
 - **C5** · The no-names `dist/` guard has unit tests but no build-level "leak a name, expect failure" test (low, nice-to-have).
 - **C7** · `findDuplicateEmails` can't be integration-tested: the Auth emulator forbids duplicate emails, so it's unit-tested only.
-- **C8** · A `devSetMyTier` account gets "No active subscription" on Confirm-Downgrade — downgrade is server-authoritative and there's no PayPal sub locally ([BILLING.md](../decisions/BILLING.md) §3.3).
-- **C9** · Future-start Pro pre-auth: four billing review findings and both go-live residuals are closed ([BILLING.md](../decisions/BILLING.md) §3.3).
+- **C8** · A `devSetMyTier` account gets "No active subscription" on Confirm-Downgrade — downgrade is server-authoritative and there's no PayPal sub locally (BILLING.md §3.3).
+- **C9** · Future-start Pro pre-auth: four billing review findings and both go-live residuals are closed (BILLING.md §3.3).
 - **C10** · The active portfolio resets to the first one after logout → login: `src/CryptoIdea.jsx:381` deliberately clears `activePortId` on sign-out (shared-device hygiene). Reported in the 2026-11-22 persona soak test (P04-19, P06-27).
 - **C11** · The "Verify your email" banner's ✕ hides it only until the next reload, so it keeps nagging until the email is verified. Reported in the 2026-11-22 persona soak test (P05-32, P06).
 - **C12** · A $0 "rug-pull" sell can't be recorded: the A5 rule requires price > 0. Whether to add a written-off action is a product question. Reported in the 2026-11-22 persona soak test (P03-27).

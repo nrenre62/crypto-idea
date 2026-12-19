@@ -78,7 +78,7 @@ There is no live AI today: `api/ai-client.js` `askAI` throws while `AI_PROXY_LIV
 
 ### ARCH-13 — Billing goes through the shared, idempotent PayPal layer `[current]`
 
-Route all subscription logic through `functions/billing.js` (pure decisions: plan_id→tier, idempotency key, cancellation/sweep patches, cycle-true revenue) + the shared `functions/guards.js` security guards. The webhook is idempotent (`webhookEvents/{event.id}`); a cancellation never drops the tier immediately (access runs to `endDate`; the daily sweep flips it). Plan prices/limits are editable config, not constants — do not restate them here. Deep record: [`BILLING.md`](BILLING.md) (+ [`PRICING.md`](PRICING.md)). *Source: `CLAUDE.md` "Billing hardening (BL-1)"; [`docs/diagrams/subscription-lifecycle.svg`](../diagrams/subscription-lifecycle.svg).*
+Route all subscription logic through `functions/billing.js` (pure decisions: plan_id→tier, idempotency key, cancellation/sweep patches, cycle-true revenue) + the shared `functions/guards.js` security guards. The webhook is idempotent (`webhookEvents/{event.id}`); a cancellation never drops the tier immediately (access runs to `endDate`; the daily sweep flips it). Plan prices/limits are editable config, not constants — do not restate them here. Deep record: `BILLING.md` (+ [`PRICING.md`](PRICING.md)). *Source: `CLAUDE.md` "Billing hardening (BL-1)"; [`docs/diagrams/subscription-lifecycle.svg`](../diagrams/subscription-lifecycle.svg).*
 
 ### ARCH-14 — The audit log is an append-only, single-writer server-only trail `[current]`
 
@@ -116,7 +116,7 @@ Genuine deviations from the clean rule (stated above without a carve-out). Liste
 - **`src/` layer detail + migration status:** [`src/ARCHITECTURE.md`](../../src/ARCHITECTURE.md) (the sub-doc this composes over).
 - **Current code reality / file index:** [`CLAUDE.md`](../../CLAUDE.md) + [`CODEBASE-MAP.md`](../product/CODEBASE-MAP.md).
 - **Visual companion:** [`docs/diagrams/frontend-layered-architecture.svg`](../diagrams/frontend-layered-architecture.svg) (+ the per-topic diagrams cited per rule).
-- **Deep domain docs (this file states the rule; they own the numbers/decisions):** caching → [`CACHE-POLICY.md`](CACHE-POLICY.md); API surface + keys → [`API-SECURITY.md`](../security/API-SECURITY.md) + [`openapi.json`](../../openapi.json); security → [`SECURITY.md`](../security/SECURITY.md); isolation → [`ISOLATION.md`](../security/ISOLATION.md); billing/pricing → [`BILLING.md`](BILLING.md) + [`PRICING.md`](PRICING.md); product → [`PRODUCT-DECISIONS.md`](PRODUCT-DECISIONS.md); design → [`DESIGN.md`](../design/DESIGN.md).
+- **Deep domain docs (this file states the rule; they own the numbers/decisions):** caching → [`CACHE-POLICY.md`](CACHE-POLICY.md); API surface + keys → [`API-SECURITY.md`](../security/API-SECURITY.md) + [`openapi.json`](../../openapi.json); security → [`SECURITY.md`](../security/SECURITY.md); isolation → [`ISOLATION.md`](../security/ISOLATION.md); billing/pricing → `BILLING.md` + [`PRICING.md`](PRICING.md); product → [`PRODUCT-DECISIONS.md`](PRODUCT-DECISIONS.md); design → [`DESIGN.md`](../design/DESIGN.md).
 - **Build order / backlog:** [`NEXT-STEPS.md`](../product/NEXT-STEPS.md) §1/§2.
 - **Process:** [`docs/interview.md`](../interview.md) consistency map · [`AGILE.md`](../product/AGILE.md) Definition of Done.
 

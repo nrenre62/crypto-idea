@@ -27,7 +27,6 @@ CONTRIBUTING.
 
 - [PRODUCT-DECISIONS](decisions/PRODUCT-DECISIONS.md) — the product/pricing/AI decisions (the hub). Links:
 - [PRICING](decisions/PRICING.md) — tiers, limits, and revenue math.
-- [BILLING](decisions/BILLING.md) — the subscription lifecycle (dormant; paid plans ship off).
 - [CACHE-POLICY](decisions/CACHE-POLICY.md) — the flat-cost market-data cache and the AI budget.
 - [BACKEND-ADMIN-DECISIONS](decisions/BACKEND-ADMIN-DECISIONS.md) — the admin/back-end model.
 - [AI](product/AI.md) — AI status (off today) and what turning it on requires.

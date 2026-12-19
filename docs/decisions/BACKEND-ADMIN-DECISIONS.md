@@ -4,7 +4,7 @@ How CryptoIdea's Cloud Functions backend, the admin app, and the `config/app` se
 
 Part of [Product Decisions](PRODUCT-DECISIONS.md) — the canonical product/pricing record this backend serves.
 
-For the security boundary and rules invariants see [Security](../security/SECURITY.md); for the full billing flow, webhook events, and secrets see [Billing](./BILLING.md). Other canonical records are listed in the [docs index](../INDEX.md).
+For the security boundary and rules invariants see [Security](../security/SECURITY.md); for the full billing flow, webhook events, and secrets see Billing. Other canonical records are listed in the [docs index](../INDEX.md).
 
 ## Request lifecycle: app/landing to the market-data cache
 
@@ -99,7 +99,7 @@ Signups-off is enforced server-side. `exports.beforeCreateUser` (a `functions.au
 
 ### Launch-free master switch
 
-`flags.paidPlansEnabled` is an admin Plans & Pricing switch that **ships default-OFF (CRYP-113)** — the app launches free with no payment access, and paid mode engages only when a human sets the flag to exactly `true`. When off, the whole site runs in free-launch mode: Starter-only, no plan chooser, and no new subscriptions — `createSubscription` refuses server-side, read fresh and placed before the finer `checkout` kill-switch so the master switch takes precedence. It rides the same `saveConfig` path as every other flag and is captured by the existing `saveConfig` audit diff, so it adds no new audit action. Contract and rationale live in [Billing](./BILLING.md).
+`flags.paidPlansEnabled` is an admin Plans & Pricing switch that **ships default-OFF (CRYP-113)** — the app launches free with no payment access, and paid mode engages only when a human sets the flag to exactly `true`. When off, the whole site runs in free-launch mode: Starter-only, no plan chooser, and no new subscriptions — `createSubscription` refuses server-side, read fresh and placed before the finer `checkout` kill-switch so the master switch takes precedence. It rides the same `saveConfig` path as every other flag and is captured by the existing `saveConfig` audit diff, so it adds no new audit action. Contract and rationale live in Billing.
 
 ### Per-feature kill-switches
 
