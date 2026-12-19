@@ -1,6 +1,6 @@
 # BUILD-LOOP — continuous, resumable build campaign (no stop between items)
 
-**Purpose.** Build the queued `📋 PLAN` items in [`NEXT-STEPS.md`](NEXT-STEPS.md) **one after another,
+**Purpose.** Build the queued `📋 PLAN` items in `NEXT-STEPS.md` **one after another,
 continuously** — finish one item, then go straight to the next **without stopping between them** — until
 every queued item is done (founder rule 2026-08-04: "build items one after another without stop until
 finish"). The loop is:

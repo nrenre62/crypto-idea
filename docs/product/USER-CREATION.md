@@ -4,7 +4,7 @@ Part of the [documentation index](../INDEX.md).
 
 How an account is born in CryptoIdea: registration and consent, the server-authoritative user document, the validation that enforces its shape, and the mandatory plan gate that unlocks a user's data. Companion to [USER-SETTINGS.md](USER-SETTINGS.md) (what a user can change after signup); the security boundary is [firestore.rules](../../firestore.rules), summarized in [SECURITY.md](../security/SECURITY.md); layering rules live in [ARCHITECTURE.md](../decisions/ARCHITECTURE.md).
 
-Tiers are `free` (UI label **Starter**), `pro`, and `premium`. The internal key is always `free`, never `starter`. Limits and pricing come from [PRICING.md](../decisions/PRICING.md).
+Tiers are `free` (UI label **Starter**), `pro`, and `premium`. The internal key is always `free`, never `starter`. Limits and pricing come from PRICING.md.
 
 ## The signup flow
 

@@ -205,5 +205,5 @@ Use it: spend your attention on the fundamentals and the builders — the bottom
 ## See also
 
 - [Documentation index](../INDEX.md)
-- [The Research feature](../product/AI.md)
+- The Research feature
 - [Product decisions](../decisions/PRODUCT-DECISIONS.md)

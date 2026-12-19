@@ -203,7 +203,7 @@ below. This changes no step numbers — G1 still begins at step 4.
 ## ⚙️ Outer loop
 
 18. After G3, **auto-advance**: pull the next queued item from the ledger
-    ([`BUILD-LOOP.md`](../../docs/product/BUILD-LOOP.md) / [`NEXT-STEPS.md`](../../docs/product/NEXT-STEPS.md)),
+    ([`BUILD-LOOP.md`](../../docs/product/BUILD-LOOP.md) / `NEXT-STEPS.md`),
     **re-classify its provenance (step 3.5)** — a queued item carrying a written/locked plan is PLANNED
     (G1 interview skipped); a stub is AD-HOC (G1 interview mandatory) — and run it from **G1** with no
     separate "shall I continue?" stop. **One component fully done before the

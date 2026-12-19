@@ -6,7 +6,7 @@ For a condensed, tickable, copy-paste version of these steps in order, see [LAUN
 
 Part of [security model](../security/SECURITY.md) — the deploy-time controls this runbook enables.
 
-For the billing flow and PayPal go-live steps referenced below, see [billing](../decisions/BILLING.md).
+For the billing flow and PayPal go-live steps referenced below, see billing.
 
 ## What still has to happen outside the repo
 

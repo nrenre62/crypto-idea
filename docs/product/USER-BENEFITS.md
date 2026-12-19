@@ -1,6 +1,6 @@
 # CryptoIdea — Plans & Benefits
 
-What you get on each plan, in plain language. The number rationale lives in the [pricing decision record](../decisions/PRICING.md); this is the friendly version you would hand to someone deciding where to start.
+What you get on each plan, in plain language. The number rationale lives in the pricing decision record; this is the friendly version you would hand to someone deciding where to start.
 
 ## At a glance
 

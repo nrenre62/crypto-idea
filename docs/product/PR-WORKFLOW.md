@@ -2,7 +2,7 @@
 
 **Canonical standard for every pull request in this repo** — hand-written or produced by the
 Agent Factory. Distilled from the founder's research note *"PR Explained"* and adapted
-to this repo's real conventions (the [`NEXT-STEPS.md`](NEXT-STEPS.md) backlog, the
+to this repo's real conventions (the `NEXT-STEPS.md` backlog, the
 [`BUGS.md`](../testing/BUGS.md) bug log, `claude/…` feature branches, the server-side CI in
 `.github/workflows/ci.yml`). Sibling to [`AGILE.md`](AGILE.md); see also the [docs hub](../INDEX.md).
 
@@ -120,7 +120,7 @@ don't merge around it.
 
 - **Backlog item:** put the `NEXT-STEPS` key or `BUG-NNN` in the PR title and body. When a bug is
   fixed, mark it resolved in [`BUGS.md`](../testing/BUGS.md); a backlog item is ticked in
-  [`NEXT-STEPS.md`](NEXT-STEPS.md).
+  `NEXT-STEPS.md`.
 - **GitHub issues (optional):** if a GitHub issue exists, close it from the PR with `Closes #NN`
   (keywords: `close/closes/closed`, `fix/fixes/fixed`, `resolve/resolves/resolved`) — these
   auto-close the issue when the PR merges into `master`, leaving the issue-to-PR trail.

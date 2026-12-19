@@ -26,11 +26,8 @@ CONTRIBUTING.
 ## Product & decisions
 
 - [PRODUCT-DECISIONS](decisions/PRODUCT-DECISIONS.md) — the product/pricing/AI decisions (the hub). Links:
-- [PRICING](decisions/PRICING.md) — tiers, limits, and revenue math.
-- [BILLING](decisions/BILLING.md) — the subscription lifecycle (dormant; paid plans ship off).
 - [CACHE-POLICY](decisions/CACHE-POLICY.md) — the flat-cost market-data cache and the AI budget.
 - [BACKEND-ADMIN-DECISIONS](decisions/BACKEND-ADMIN-DECISIONS.md) — the admin/back-end model.
-- [AI](product/AI.md) — AI status (off today) and what turning it on requires.
 - [CALCULATOR](product/CALCULATOR.md) — the free DCA calculator.
 - [USER-CREATION](product/USER-CREATION.md) · [USER-SETTINGS](product/USER-SETTINGS.md) — accounts and settings.
 - [USER-BENEFITS](product/USER-BENEFITS.md) — what each tier gives a user.
@@ -56,7 +53,6 @@ CONTRIBUTING.
 - [PR-WORKFLOW](product/PR-WORKFLOW.md) — one PR, one task, one review.
 - [interview](interview.md) — the interview-and-consistency process and the topic map.
 - [AGENT-FACTORY](product/AGENT-FACTORY.md) · [BUILD-LOOP](product/BUILD-LOOP.md) — the multi-agent build system and its ledger.
-- [NEXT-STEPS](product/NEXT-STEPS.md) — the prioritized backlog.
 
 ## Resources
 

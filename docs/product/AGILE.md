@@ -14,7 +14,7 @@ Solo builder = Product Owner (decides priority) + Developer. Claude = pairing de
 executes increments, **surfaces improvement opportunities proactively**, keeps the backlog honest.
 
 ## Backlog
-[`NEXT-STEPS.md`](NEXT-STEPS.md) is the **product backlog** — prioritized, top = next. Items are
+`NEXT-STEPS.md` is the **product backlog** — prioritized, top = next. Items are
 small, independently shippable slices (e.g. "extract one screen", "fix one bug"). Go-live and
 optional work sit lower. New ideas/opportunities get added as they're found.
 
