@@ -116,7 +116,7 @@ The frontend is **layered** (`api` → `hooks` → `components`, with pure `util
   feature needs a rules test — but a bypassed client check can't leak data.
 - **Deterministic-first, AI-off.** The Research summaries are computed honestly from your own numbers
   with **no LLM**. **Trade-off:** less "smart", but free, private, and it can't hallucinate a price
-  target. Live AI is not enabled — see [AI.md](docs/product/AI.md).
+  target. Live AI is not enabled — see AI.md.
 - **Free launch, dormant paid code.** The Pro/Premium tier + PayPal code exists but is switched **off**
   (`paidPlansEnabled`). **Trade-off:** no revenue path at launch, but no untested payment flow and no
   legal exposure. See BILLING.md.
@@ -147,7 +147,7 @@ own servers. Because it ships as-is, there may be bugs the author doesn't know a
 
 - **Free only.** Everyone is on the **Starter (free)** plan. Paid tiers exist in code but are **off**
   and their payment flow is **not tested end-to-end** — it will stay off. (BILLING.md)
-- **AI is off.** The Research tab uses deterministic summaries; live AI is not enabled. ([AI.md](docs/product/AI.md))
+- **AI is off.** The Research tab uses deterministic summaries; live AI is not enabled. (AI.md)
 - **Privacy/Terms are optional** (free Termly embeds, off by default) and, like billing and AI, are
   not active out of the box. ([LEGAL.md](docs/product/LEGAL.md))
 
@@ -173,7 +173,7 @@ site or run your own copy. Full statement: [LEGAL.md](docs/product/LEGAL.md).
 | API surface & keys | [API-SECURITY.md](docs/security/API-SECURITY.md) · [openapi.json](openapi.json) |
 | Security & data isolation | [SECURITY.md](docs/security/SECURITY.md) · [ISOLATION.md](docs/security/ISOLATION.md) |
 | Billing (dormant) | BILLING.md · PRICING.md |
-| AI status & roadmap | [AI.md](docs/product/AI.md) |
+| AI status & roadmap | AI.md |
 | DCA calculator | [CALCULATOR.md](docs/product/CALCULATOR.md) |
 | Legal / privacy / disclaimer | [LEGAL.md](docs/product/LEGAL.md) |
 | Going live | [GO-LIVE-AUDIT.md](docs/product/GO-LIVE-AUDIT.md) |

@@ -18,7 +18,7 @@ These are the invariants every feature is built against.
 
 - Research, never advice. Nowhere in the app does CryptoIdea give buy/sell/hold calls, price targets, probability weights, model portfolios, or an aggregate score. The app shows separate signals and your own thesis; it never resolves them into a verdict.
 - The naming wall. In-app AI output is fully anonymized — it never surfaces a project name the AI introduced itself, and Learn teaches principles with no attribution to named investors. Any named, published research is a separate, founder-reviewed pipeline; nothing named flows into the app. A build-time no-names guard fails the shipped bundle if a real investor name leaks in.
-- Fail-closed AI. Every LLM response passes a regex prefilter and then a stricter judge before any text reaches a user; a judge error or timeout falls back to safe text rather than raw model output. See [AI — status and roadmap](../product/AI.md).
+- Fail-closed AI. Every LLM response passes a regex prefilter and then a stricter judge before any text reaches a user; a judge error or timeout falls back to safe text rather than raw model output. See AI — status and roadmap.
 - Prices are never a tier lever. Market data reads live and identical for every tier. Tier value comes from AI access and capacity, never from price freshness. See [Cache policy](./CACHE-POLICY.md).
 - Anti-abuse by design. A hard per-portfolio coin clamp, a rate-limited add-coin callable, and App Check keep capacity limits from being bot-inflated — this protects both stored data and AI cost, since each novel coin is a fresh engine run.
 
@@ -39,7 +39,7 @@ The marketed differentiator. It is architected so the backend fetches from appro
 - The rubric is four states: healthy, mixed, problem, and insufficient-data. "Insufficient-data" is shown with a per-axis reason chip and framed as a caution finding, never a silent blank.
 - Conviction data lives in a shared per-coin cache, generated once per coin (never per-user), refreshed on demand with a read-time TTL that varies by tier.
 
-The engine's live path depends on a secure AI proxy that holds the provider key server-side. Today the app ships with AI off and the Research tab renders honest, data-driven summaries in its place. What is built, what is inert, and what "turning it on" requires are all documented in [AI — status and roadmap](../product/AI.md).
+The engine's live path depends on a secure AI proxy that holds the provider key server-side. Today the app ships with AI off and the Research tab renders honest, data-driven summaries in its place. What is built, what is inert, and what "turning it on" requires are all documented in AI — status and roadmap.
 
 ## AI safety, legal, and privacy
 
@@ -62,5 +62,5 @@ The engine's live path depends on a secure AI proxy that holds the provider key 
 - [Cache policy](./CACHE-POLICY.md) — cache tiers, TTLs, and the "everything reads live" north star.
 - [Backend and admin decisions](./BACKEND-ADMIN-DECISIONS.md) — admin roles, moderation, and operational safety.
 - [Architecture](./ARCHITECTURE.md) — system layering and the code-reality record.
-- [AI — status and roadmap](../product/AI.md) — what AI is off, what it does without a live model, and what Wave B adds.
+- AI — status and roadmap — what AI is off, what it does without a live model, and what Wave B adds.
 - [How to research crypto](../planning/how-to-research-crypto.md) — the research method behind the funnel and signals.

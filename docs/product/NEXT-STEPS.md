@@ -110,7 +110,7 @@ hides the **whole** AI surface, not just the Ask chat.
   `site.features.aiResearch === true`); `aiChrome = aiEnabled && AI_PROXY_LIVE` (shape unchanged).
 - **Reversible.** Setting `aiResearch:true` restores the full surface with no code change.
 
-**Docs:** canonical [`AI.md`](AI.md) + [`API-SECURITY.md`](../security/API-SECURITY.md) ADMIN-2 +
+**Docs:** canonical `AI.md` + [`API-SECURITY.md`](../security/API-SECURITY.md) ADMIN-2 +
 [`BACKEND-ADMIN-DECISIONS.md`](../decisions/BACKEND-ADMIN-DECISIONS.md) + [`ARCHITECTURE.md`](../decisions/ARCHITECTURE.md)
 (ARCH-12/ARCH-15) + `CLAUDE.md` + `openapi.json` + the reviewer skills; BUGS.md C1 refreshed. The
 historical AI-CHAT-SWITCH entries below (§AI-CHAT-SWITCH, §RESEARCH-NO-AI, §BL-AI) describe the old
