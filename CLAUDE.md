@@ -182,7 +182,7 @@ Crypto portfolio tracker + DCA calculator PWA. **Vite + React 19 + Firebase.**
   richer Coins card; full dark-mode sweep. "held" dropped on cards; live line removed. Mockups:
   [`docs/mockups/desktop/index.html`](docs/mockups/desktop/index.html).
 - **Design Pass 2 (✅ COMPLETE):** founder-mockup alignment, screen by screen — canonical spec
-  [`DESIGN.md`](docs/design/DESIGN.md), status [`NEXT-STEPS.md`](docs/product/NEXT-STEPS.md) §DP. Shipped: DP-1…DP-12, Round 2
+  [`DESIGN.md`](docs/design/DESIGN.md), status `NEXT-STEPS.md` §DP. Shipped: DP-1…DP-12, Round 2
   (R2-1…R2-9), Round 3 dark-mode visibility (R3-1…R3-8, dark-block-only so light is byte-for-byte unchanged),
   §J Journal thesis edit/delete/required-two-questions, **Round 4** (R4-1 Research stat-row · R4-2 Portfolio
   split click-zones — **image→CoinInfo, card background→Detail** [R4-2-fix] · R4-3 delete-coin-with-tx warning ·

@@ -53,7 +53,6 @@ CONTRIBUTING.
 - [PR-WORKFLOW](product/PR-WORKFLOW.md) — one PR, one task, one review.
 - [interview](interview.md) — the interview-and-consistency process and the topic map.
 - [AGENT-FACTORY](product/AGENT-FACTORY.md) · [BUILD-LOOP](product/BUILD-LOOP.md) — the multi-agent build system and its ledger.
-- [NEXT-STEPS](product/NEXT-STEPS.md) — the prioritized backlog.
 
 ## Resources
 

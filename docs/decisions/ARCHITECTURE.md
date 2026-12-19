@@ -4,7 +4,7 @@ The canonical record of CryptoIdea's system architecture and layering rules (ARC
 
 **This doc wins.** Where this doc and a stale planning or design note disagree, this file wins for architecture — exactly as [`PRODUCT-DECISIONS.md`](PRODUCT-DECISIONS.md) wins for product and [`CACHE-POLICY.md`](CACHE-POLICY.md) for caching.
 
-**Scope composition (who owns what).** This doc owns the system / layering shape. [`src/ARCHITECTURE.md`](../../src/ARCHITECTURE.md) keeps the `src/` layer detail and migration status; [`CACHE-POLICY.md`](CACHE-POLICY.md), [`API-SECURITY.md`](../security/API-SECURITY.md) + [`openapi.json`](../../openapi.json), [`SECURITY.md`](../security/SECURITY.md), [`ISOLATION.md`](../security/ISOLATION.md) and [`PRODUCT-DECISIONS.md`](PRODUCT-DECISIONS.md) keep their deep domains (this doc cross-links them and states only the architectural rule, so it can't become a new drift source); [`CLAUDE.md`](../../CLAUDE.md) + [`CODEBASE-MAP.md`](../product/CODEBASE-MAP.md) hold the current code reality; [`NEXT-STEPS.md`](../product/NEXT-STEPS.md) §1/§2 holds the build order.
+**Scope composition (who owns what).** This doc owns the system / layering shape. [`src/ARCHITECTURE.md`](../../src/ARCHITECTURE.md) keeps the `src/` layer detail and migration status; [`CACHE-POLICY.md`](CACHE-POLICY.md), [`API-SECURITY.md`](../security/API-SECURITY.md) + [`openapi.json`](../../openapi.json), [`SECURITY.md`](../security/SECURITY.md), [`ISOLATION.md`](../security/ISOLATION.md) and [`PRODUCT-DECISIONS.md`](PRODUCT-DECISIONS.md) keep their deep domains (this doc cross-links them and states only the architectural rule, so it can't become a new drift source); [`CLAUDE.md`](../../CLAUDE.md) + [`CODEBASE-MAP.md`](../product/CODEBASE-MAP.md) hold the current code reality; `NEXT-STEPS.md` §1/§2 holds the build order.
 
 **Two readers:** future-me (coming back cold) and an AI assistant or a teammate mid-task. Both should be able to read one rule, know where it lives in code, and know whether it's `current` or aspirational — without guessing.
 
@@ -46,7 +46,7 @@ Keep the Research tab in `src/features/research/` with its own `components/hooks
 
 ### ARCH-5 — Backend is modular pure helpers + a per-handler-mixed `index.js` `[current]`
 
-The backend is one Cloud Functions codebase (Node 22, CommonJS): `functions/index.js` (**51 exported functions**) plus **21 extracted, unit-tested helper modules** (`guards`, `billing`, `validate-output`, `config-diff`, `observability`, `net-utils`, `stats-daily`, `features`, `flags`, `signup-gate`, `announcement`, `universe-utils`, `duplicates`, `audit-diff`, `owner-cap`, `settings-auth`, `sendMail`, `ai-cost`, `ai-provider`, `ai-proxy`, `ai-context`). Extract new pure logic into a helper module with tests; the per-function controller+service+model mixing inside `index.js` stays a documented by-design exception (there is no `controllers/`/`services/`/`models/` split). Frame it as *"modular helpers + a mixed `index.js`"* — not "a flat monolith" (that framing is `[historical]`). *Source: [`NEXT-STEPS.md`](../product/NEXT-STEPS.md) §2.*
+The backend is one Cloud Functions codebase (Node 22, CommonJS): `functions/index.js` (**51 exported functions**) plus **21 extracted, unit-tested helper modules** (`guards`, `billing`, `validate-output`, `config-diff`, `observability`, `net-utils`, `stats-daily`, `features`, `flags`, `signup-gate`, `announcement`, `universe-utils`, `duplicates`, `audit-diff`, `owner-cap`, `settings-auth`, `sendMail`, `ai-cost`, `ai-provider`, `ai-proxy`, `ai-context`). Extract new pure logic into a helper module with tests; the per-function controller+service+model mixing inside `index.js` stays a documented by-design exception (there is no `controllers/`/`services/`/`models/` split). Frame it as *"modular helpers + a mixed `index.js`"* — not "a flat monolith" (that framing is `[historical]`). *Source: `NEXT-STEPS.md` §2.*
 
 ### ARCH-6 — Data layer: per-op Firestore writes with atomic counters `[current]`
 
@@ -100,7 +100,7 @@ Before adding or moving a function/component/hook/api/util, read the layer rules
 
 These are intentional deviations from a textbook layering; a reader should not mistake them for drift.
 
-- **Backend has no controller/service/model split** — `functions/index.js` colocates HTTP routing + external API calls + Firestore access per handler. Documented OPTIONAL in [`NEXT-STEPS.md`](../product/NEXT-STEPS.md) §2; for a single serverless codebase, splitting adds files without real benefit (KISS). Pure logic is still extracted into the helper modules (ARCH-5). `[by-design-exception]`
+- **Backend has no controller/service/model split** — `functions/index.js` colocates HTTP routing + external API calls + Firestore access per handler. Documented OPTIONAL in `NEXT-STEPS.md` §2; for a single serverless codebase, splitting adds files without real benefit (KISS). Pure logic is still extracted into the helper modules (ARCH-5). `[by-design-exception]`
 - **Frontend model logic lives in `api/firebase-*.js`** — the batched `writeBatch`+`increment` persistence is normal data-access work; `firebase-database.js` *is* the frontend model layer, so judging it as "fetch-only" mislabels it. `[by-design-exception]`
 - **CRUD + upgrade orchestrators stay in `CryptoIdea.jsx`** — the portfolio CRUD handlers and the upgrade/downgrade overlay flow are coupled to UI/form/auth state shared across the app; hook-ifying would relocate deps, not reduce them (documented in the `usePortfolios`/`useUpgrade` headers + §1b). `[by-design-exception]`
 - **Isolation is logical, not physical** — one database, per-uid subtrees, rules as the wall (ISO-D1). A database/project per account is an anti-pattern here. `[by-design-exception]`
@@ -117,7 +117,7 @@ Genuine deviations from the clean rule (stated above without a carve-out). Liste
 - **Current code reality / file index:** [`CLAUDE.md`](../../CLAUDE.md) + [`CODEBASE-MAP.md`](../product/CODEBASE-MAP.md).
 - **Visual companion:** [`docs/diagrams/frontend-layered-architecture.svg`](../diagrams/frontend-layered-architecture.svg) (+ the per-topic diagrams cited per rule).
 - **Deep domain docs (this file states the rule; they own the numbers/decisions):** caching → [`CACHE-POLICY.md`](CACHE-POLICY.md); API surface + keys → [`API-SECURITY.md`](../security/API-SECURITY.md) + [`openapi.json`](../../openapi.json); security → [`SECURITY.md`](../security/SECURITY.md); isolation → [`ISOLATION.md`](../security/ISOLATION.md); billing/pricing → `BILLING.md` + `PRICING.md`; product → [`PRODUCT-DECISIONS.md`](PRODUCT-DECISIONS.md); design → [`DESIGN.md`](../design/DESIGN.md).
-- **Build order / backlog:** [`NEXT-STEPS.md`](../product/NEXT-STEPS.md) §1/§2.
+- **Build order / backlog:** `NEXT-STEPS.md` §1/§2.
 - **Process:** [`docs/interview.md`](../interview.md) consistency map · [`AGILE.md`](../product/AGILE.md) Definition of Done.
 
 ## See also

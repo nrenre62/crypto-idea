@@ -172,7 +172,7 @@ agents from prior sessions are *reused* as stages, not rebuilt.
 
 - **Outer loop (continuous — no stop between components):** after **G3** merge-approval, the
   orchestrator **auto-advances** — it pulls the **next** queued
-  [`NEXT-STEPS.md`](NEXT-STEPS.md) / [`BUILD-LOOP.md`](BUILD-LOOP.md) item and returns to **G1** with no
+  `NEXT-STEPS.md` / [`BUILD-LOOP.md`](BUILD-LOOP.md) item and returns to **G1** with no
   separate "shall I continue?" stop (founder rule: "build items one after another without stop
   until finish"). **One component passes every DoD checkbox before the next begins** — the sequential
   "finish then continue" the founder specified — and the loop keeps running until the queue is empty or the

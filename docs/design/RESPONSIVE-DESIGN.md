@@ -4,7 +4,7 @@ Part of [Design](DESIGN.md) — the responsive-layout clause.
 
 The user app (`app.html`) is one responsive layout that works on phone and desktop from the same markup — no separate desktop build. It uses a centered `.app-shell` with width tracks plus `.grid-auto` auto-fit card grids, modeled on the admin panel. The "rows vs tiles" question is resolved: Portfolio assets are a 3-up card grid on the wide track.
 
-See also → [`../INDEX.md`](../INDEX.md) · [`CLAUDE.md`](../../CLAUDE.md) (design system) · [`NEXT-STEPS.md`](../product/NEXT-STEPS.md) (backlog) · [`AGILE.md`](../product/AGILE.md) (Definition of Done) · the design revamp is folded into the [`Design`](DESIGN.md) hub. Reusable, stack-agnostic methodology lives in the `responsive-app` user skill.
+See also → [`../INDEX.md`](../INDEX.md) · [`CLAUDE.md`](../../CLAUDE.md) (design system) · `NEXT-STEPS.md` (backlog) · [`AGILE.md`](../product/AGILE.md) (Definition of Done) · the design revamp is folded into the [`Design`](DESIGN.md) hub. Reusable, stack-agnostic methodology lives in the `responsive-app` user skill.
 
 ## 1. The problem this solved
 
