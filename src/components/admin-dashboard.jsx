@@ -360,7 +360,6 @@ export default function AdminDashboard({ email, onSignOut } = {}) {
     tierFilter, setTierFilter,
     selected, toggleSelect, clearSelect, setSelectMany, bulkSetTier, bulkSuspend,
     views, saveView, deleteView, applyView,
-    viewAs, viewAsLoading, viewAsErr, openViewAs, closeViewAs,
     note, saveNote, announcement, setAnnouncement,
     audit, auditLoading, auditMsg,
     auditQ, setAuditQ, auditAction, setAuditAction, auditPage, setAuditPage, auditLimit, AUDIT_MAX_LIMIT,
@@ -393,18 +392,10 @@ export default function AdminDashboard({ email, onSignOut } = {}) {
   // AUTH-DUP (Part B): whether the duplicate-email card's account list is expanded.
   const [dupOpen, setDupOpen] = useState(false);
 
-  // ADMIN-5 — local UI state for the Users tab.
-  // The view-as reason prompt (inline; a reason is required server-side).
-  const [askView, setAskView] = useState(false);
-  const [viewReason, setViewReason] = useState("");
   // The editable private-note draft, synced FROM the hook's loaded note (and after a
   // save) but NOT while the operator is typing (note.text only changes on load/save).
   const [noteDraft, setNoteDraft] = useState("");
   useEffect(() => { setNoteDraft(note.loaded ? (note.text || "") : ""); /* eslint-disable-next-line */ }, [note.loaded, note.updatedAt, found && found.uid]);
-  // Reset the view-as prompt whenever the open user changes.
-  useEffect(() => { setAskView(false); setViewReason(""); }, [found && found.uid]);
-  // Close the reason form once the snapshot has loaded (the overlay takes over).
-  useEffect(() => { if (viewAs) { setAskView(false); setViewReason(""); } }, [viewAs]);
   // ADMIN-SEP (CRYP-103): load the admin roster the first time the Admin-access drill-in
   // opens — lazily, the same way the Overview cards load on their tab. A manager never
   // reaches this screen (it's inside owner-only Settings), so the roster is owner-only.
@@ -881,27 +872,6 @@ export default function AdminDashboard({ email, onSignOut } = {}) {
                   <button className="adm-btn" disabled={busy} onClick={signOutUser}>Sign out all devices</button>
                 </div>
 
-                {/* ADMIN-5: read-only "view as" (OWNER-only). A reason is required and is
-                    stored in the audit entry — the server refuses without one. Opens a
-                    read-only snapshot; it never authenticates as, or acts as, the user. */}
-                {isOwner && (
-                  <div className="adm-viewas-launch">
-                    {askView ? (
-                      <div className="adm-viewas-form">
-                        <div className="adm-label">VIEW AS — READ ONLY</div>
-                        <div className="adm-hint" style={{ marginBottom:6 }}>Opens a read-only copy of this user's data — portfolios, coins, journal theses and learn progress. Every view is logged with your reason. You can look, not act.</div>
-                        <input className="field-input" value={viewReason} onChange={e => setViewReason(e.target.value)} placeholder="Reason (e.g. user reported a missing portfolio)" autoFocus style={{ marginBottom:8 }} />
-                        <div className="adm-actions">
-                          <button className="adm-btn" disabled={viewAsLoading} onClick={() => { setAskView(false); setViewReason(""); }}>Cancel</button>
-                          <button className="adm-btn accent" disabled={viewAsLoading || !viewReason.trim()} onClick={() => openViewAs(found.uid, viewReason.trim())}>{viewAsLoading ? "Opening…" : "Open read-only view"}</button>
-                        </div>
-                        {viewAsErr && <div className="adm-inline-err" style={{ marginTop:6 }}>{viewAsErr}</div>}
-                      </div>
-                    ) : (
-                      <button className="adm-btn" style={{ width:"100%", marginTop:10 }} disabled={busy} onClick={() => { setAskView(true); setViewReason(""); }}>View as — read-only</button>
-                    )}
-                  </div>
-                )}
 
                 {/* ADMIN-5: private admin note (server-only adminNotes/{uid}; the note
                     CONTENT never enters the audit log). Any admin may read; a manager/owner
@@ -1715,64 +1685,6 @@ export default function AdminDashboard({ email, onSignOut } = {}) {
         </div>
         );
       })()}
-
-      {/* ADMIN-5: read-only "view as" viewer. A support snapshot the server assembled —
-          the panel never authenticated as the user, and NOTHING here can mutate data.
-          The prominent READ-ONLY banner + the audit-trail note keep it honest. */}
-      {viewAs && (
-        <div className="adm-scrim" onClick={closeViewAs}>
-          <div className="adm-viewas-modal" onClick={e => e.stopPropagation()}>
-            {/* ADMIN-UI-1: the back/close ‹ sits on the LEFT, matching the drill-in pattern. */}
-            <div className="adm-viewas-bar">
-              <button className="icon-btn" aria-label="Close read-only view" onClick={closeViewAs}>{SI.back}</button>
-              <span className="adm-viewas-flag">READ-ONLY</span>
-              <span className="adm-viewas-who">Viewing {viewAs.name || viewAs.email}</span>
-            </div>
-            <div className="adm-viewas-body">
-              <div className="adm-viewas-note">A read-only copy of this user's data — you can look, not change. This view was recorded in the audit log with your reason.</div>
-              <div className="adm-vsec">
-                <div className="adm-vrow"><span className="k">Email</span><span className="v">{viewAs.email}</span></div>
-                <div className="adm-vrow"><span className="k">Tier</span><span className="v"><TierPill tier={viewAs.tier} /></span></div>
-                {viewAs.disabled && <div className="adm-vrow"><span className="k">Account</span><span className="v">Suspended</span></div>}
-                {viewAs.deleted && <div className="adm-vrow"><span className="k">Account</span><span className="v">In trash</span></div>}
-                {viewAs.billingStatus && viewAs.billingStatus !== "none" && <div className="adm-vrow"><span className="k">Billing</span><span className="v"><BillPill status={viewAs.billingStatus} /></span></div>}
-                {viewAs.learn && <div className="adm-vrow"><span className="k">Learn</span><span className="v">{viewAs.learn.xp} XP · {viewAs.learn.completedLessons} lesson{viewAs.learn.completedLessons===1?"":"s"} · {viewAs.learn.streak}-day streak</span></div>}
-              </div>
-              {viewAs.portfolios.length === 0 && <div className="adm-empty">No portfolios.</div>}
-              {viewAs.portfolios.map(p => (
-                <div key={p.id} className="adm-vport">
-                  <div className="adm-vport-head">{p.name || "Untitled portfolio"} <span className="ct">{p.coinCount} coin{p.coinCount===1?"":"s"}</span></div>
-                  {p.coins.length === 0 && <div className="adm-hint">No coins.</div>}
-                  {p.coins.map(c => (
-                    <div key={c.id} className="adm-vcoin">
-                      <div className="adm-vcoin-head"><b>{c.symbol ? c.symbol.toUpperCase() : (c.name || "—")}</b> <span className="nm">{c.name}</span> <span className="tx">{c.txCount} tx</span></div>
-                      {c.journal && c.journal.thesis && (
-                        <div className="adm-vthesis">
-                          <div className="lbl">Thesis</div>
-                          <div className="txt">{c.journal.thesis}</div>
-                          {c.journal.changeMyMind && (<><div className="lbl">What would change my mind</div><div className="txt">{c.journal.changeMyMind}</div></>)}
-                          {c.journal.status && <div className="adm-hint" style={{ marginTop:4 }}>Status: {c.journal.status}</div>}
-                        </div>
-                      )}
-                      {c.transactions && c.transactions.length > 0 && (
-                        <div className="adm-vtx">
-                          {c.transactions.map((t, i) => (
-                            <div key={i} className="adm-vtx-row"><span className={"ty " + (t.type === "sell" ? "sell" : "buy")}>{t.type}</span><span className="am">{t.amount} @ ${t.priceAtBuy}</span><span className="dt">{t.date}</span></div>
-                          ))}
-                          {c.txTruncated && <div className="adm-hint">Showing the first {c.transactions.length} transactions.</div>}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ))}
-              {viewAs.truncated && (viewAs.truncated.portfolios || viewAs.truncated.coins) && (
-                <div className="adm-hint" style={{ marginTop:10 }}>Partial view — this user has more {viewAs.truncated.portfolios ? "portfolios" : "coins"} than shown here.</div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ADMIN-D2 shared toast — one place for every mutating action's result. */}
       {toast && <div className={"adm-toast " + toast.kind} role="status" onClick={() => setToast(null)}>{toast.text}</div>}

@@ -57,18 +57,9 @@ vi.mock("../../src/api/admin.js", () => ({
   setManagerRole: vi.fn(() => Promise.resolve({ success: true })),
   adminTrashUser: vi.fn(() => Promise.resolve()),
   adminSignOutUser: vi.fn(() => Promise.resolve()),
-  // ADMIN-5: view-as + private notes. A missing mock would make the wrapper undefined
+  // ADMIN-5: private notes. A missing mock would make the wrapper undefined
   // and crash the loadNote effect the moment a user detail opens (the ADMIN-2/ADMIN-4
   // mock-gap lesson) — so they're mocked even for tests that don't assert on them.
-  viewUserAsAdmin: vi.fn(() => Promise.resolve({
-    uid: "u1", email: "alice@test.com", name: "Alice", tier: "free", disabled: false, role: "",
-    deleted: false, billingStatus: "none",
-    portfolios: [{ id: "p1", name: "Main", coinCount: 1, coins: [
-      { id: "c1", symbol: "btc", name: "Bitcoin", txCount: 1, journal: { thesis: "long-term store of value", changeMyMind: "regulatory ban", status: "intact" }, txTruncated: false, transactions: [{ type: "buy", amount: 0.5, priceAtBuy: 30000, date: "2026-01-01" }] },
-    ] }],
-    learn: { xp: 120, streak: 3, completedLessons: 4, lastActivity: "" },
-    truncated: { portfolios: false, coins: false },
-  })),
   getUserNote: vi.fn(() => Promise.resolve({ note: "", updatedAt: null, updatedByEmail: "" })),
   saveUserNote: vi.fn(() => Promise.resolve()),
   // ADMIN-6: Settings password. Mocked even for tests that don't assert on them — the
@@ -91,7 +82,7 @@ vi.mock("../../src/api/admin-auth.js", () => ({
 }));
 
 import AdminDashboard, { JOB_META } from "../../src/components/admin-dashboard.jsx";
-import { getStats, getAdminConfig, listUsers, listAdmins, listAudit, listWebhookEvents, findDuplicateEmails, listDailyStats, captureStatsSnapshot, getSystemStatus, deleteUser, setManagerRole, adminTrashUser, adminSignOutUser, lookupUser, saveConfig, viewUserAsAdmin, getUserNote, saveUserNote, setUserTier, suspendUser, setSettingsPassword, unlockSettings, requestSettingsPwReset, completeSettingsPwReset } from "../../src/api/admin.js";
+import { getStats, getAdminConfig, listUsers, listAdmins, listAudit, listWebhookEvents, findDuplicateEmails, listDailyStats, captureStatsSnapshot, getSystemStatus, deleteUser, setManagerRole, adminTrashUser, adminSignOutUser, lookupUser, saveConfig, getUserNote, saveUserNote, setUserTier, suspendUser, setSettingsPassword, unlockSettings, requestSettingsPwReset, completeSettingsPwReset } from "../../src/api/admin.js";
 import { getAdminRole, reauthAdmin } from "../../src/api/admin-auth.js";
 
 describe("admin-dashboard", () => {
@@ -1224,19 +1215,16 @@ describe("admin-dashboard", () => {
     localStorage.clear();
   });
 
-  it("ADMIN-5: an owner opens a read-only view-as — a reason is required, and the thesis is shown", async () => {
+  it("VIEW-AS-OUT: an owner gets no View-as control — the panel never shows a user's portfolio contents", async () => {
     render(<AdminDashboard />);
     fireEvent.click(screen.getByRole("button", { name: "Users" }));
     fireEvent.click(await screen.findByText("Alice"));
     await screen.findByText("CHANGE TIER");
-    fireEvent.click(screen.getByRole("button", { name: "View as — read-only" }));
-    const openBtn = screen.getByRole("button", { name: "Open read-only view" });
-    expect(openBtn).toBeDisabled();   // no reason yet
-    fireEvent.change(screen.getByPlaceholderText(/Reason/i), { target: { value: "missing portfolio report" } });
-    fireEvent.click(screen.getByRole("button", { name: "Open read-only view" }));
-    await waitFor(() => expect(viewUserAsAdmin).toHaveBeenCalledWith("u1", "missing portfolio report"));
-    expect(await screen.findByText("READ-ONLY")).toBeInTheDocument();
-    expect(screen.getByText(/long-term store of value/)).toBeInTheDocument();   // the mock thesis
+    // only aggregate counts of the account remain (no names, coins, theses or transactions)
+    expect(screen.getByText("Portfolios")).toBeInTheDocument();
+    expect(screen.getByText("Coins")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /view as/i })).toBeNull();
+    expect(screen.queryByText(/read-only view/i)).toBeNull();
   });
 
   it("ADMIN-5: a manager does NOT see the owner-only view-as control", async () => {

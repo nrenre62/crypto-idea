@@ -65,6 +65,8 @@ Merged in this order; each PR is based on the previous one. Every branch is `cla
 | `prune-04-single-app-open-read` | app open loads meta only; `watchCoins` is the single transaction read | BUG-233 unit test |
 | `prune-05-ratelimits-cleanup` | `rateLimits` stops growing | BUG-234 test |
 | `prune-06-search-no-mock-price` | Search never shows or stores a mock price | BUG-235 unit test |
+| `prune-view-as-client` | admin "View as" removed from the admin app (button, reason form, read-only overlay, hook + API wrapper); the user screen keeps only account counts | VIEW-AS-OUT unit tests |
+| `prune-view-as-server` | `viewUserAsAdmin` callable + `openapi.json` entry removed; `lookupUser` returns basic info only; docs swept | VIEW-AS-OUT integration test |
 
 **Pruning**
 

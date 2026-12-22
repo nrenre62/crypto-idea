@@ -161,6 +161,7 @@ Back to the hub: [TESTING.md](TESTING.md)
 | BUG-233 | — | App open reads the active portfolio's transactions twice | ❌ Not resolved |
 | BUG-234 | — | rateLimits docs are never cleaned up | ❌ Not resolved |
 | BUG-235 | — | Search stores and shows the built-in mock price | ❌ Not resolved |
+| BUG-236 | 2026-12-01 | Admin "View as" reason form can snap shut right after it opens | ✅ Resolved (feature removed) |
 
 ---
 
@@ -1194,6 +1195,13 @@ Back to the hub: [TESTING.md](TESTING.md)
 - **The bug:** `src/components/Search.jsx` shows `coin.mockPrice` and saves it as the journal's `priceAtAdd`.
 - **What happened:** A hard-coded demo price (e.g. BTC 84,000) is recorded as the real price at the time a thesis was written.
 - **Description:** Reproduced by the `BUG-235` unit test. Severity: Medium.
+
+## BUG-236 · Admin "View as" reason form can snap shut right after it opens
+- **Date:** 2026-12-01
+- **Status:** ✅ Resolved (feature removed)
+- **The bug:** The View-as reason form in `src/components/admin-dashboard.jsx` was hidden by a `useEffect` keyed on the open user's uid. React runs that effect just after the panel paints, so a click on "View as — read-only" landing in that gap opened the form and the late effect closed it again.
+- **What happened:** `ADMIN-5: an owner opens a read-only view-as` failed intermittently in CI on PRs that never touched the admin app (#162, #172).
+- **Description:** A fix was prepared (#176, closed unmerged). The founder then removed View-as entirely (`prune-view-as-client`): admins no longer see a user's portfolio contents at all, only account counts. The form, its effect and the flaky test went with it. Severity: Low.
 
 ---
 
